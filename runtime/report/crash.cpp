@@ -533,8 +533,8 @@ namespace report
             fprintf(stderr, "[crash] can't prepare a crash report file in %s: %s\n", dir.string().c_str(), strerror(errno));
 
         std::string header = std::format(
-            "SpeedBreaker (" SB_GAME_TITLE ", Xbox 360): crash report\n"
-            "Build: SpeedBreaker {}\n"
+            SB_APP_NAME " for Mac (Xbox 360 port): crash report\n"
+            "Build: {} (SpeedBreaker runtime)\n"
             "Session: {} (log: {}.log), started {}\n",
             BuildString(), SessionName(), SessionName(), detail::TimeStamp());
         s_headerSize = std::min(header.size(), sizeof(s_header));

@@ -73,6 +73,11 @@ target_include_directories(SpeedBreaker PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CM
 # SB_GAME_HP5: no NFS macro (SB_GAME_CARBON/_PROSTREET/_UNDERCOVER/_MW) is
 # defined, and the sources have none left.
 target_compile_definitions(SpeedBreaker PRIVATE SB_GAME_HP5=1)
+# The Mac program is "hpootp" (the app's Contents/MacOS/hpootp, as the HP Xbox
+# ports' hpgof, hppoa, ...); the CMake target keeps the runtime's name.
+if(APPLE AND NOT IOS)
+    set_target_properties(SpeedBreaker PROPERTIES OUTPUT_NAME hpootp)
+endif()
 find_package(SDL3 REQUIRED CONFIG)
 if(IOS)
     # iOS has no Vulkan loader: the app links MoltenVK statically, and the
@@ -270,8 +275,7 @@ endif()
 # scripts/macos/build_deps.sh builds searches only the system's folders
 # (/usr/local/etc, /etc, ...), never Homebrew's, where molten-vk keeps its
 # manifest: without this, the game run from the build folder (and
-# scripts/bench.sh, test_suspend.sh, verify_settings.py) finds no Vulkan
-# driver. VK_DRIVER_FILES or VK_ICD_FILENAMES set by hand still win.
+# scripts/run_dev.sh) finds no Vulkan driver. VK_DRIVER_FILES or VK_ICD_FILENAMES set by hand still win.
 if(APPLE AND NOT IOS)
     if(DEFINED ENV{MOLTENVK})
         set(_sb_moltenvk "$ENV{MOLTENVK}")

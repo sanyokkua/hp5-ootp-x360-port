@@ -6,7 +6,8 @@
 #      Phoenix/game, every file checked by SHA-256 (default.xex first), with the marker the game's own installer writes
 #   3. XenonRecomp on default.xex, its output checked against the tested one, compiled with clang and linked
 #      (mac/build_game.sh)
-#   4. "Harry Potter and the Order of the Phoenix.app" in /Applications (~/Applications when /Applications isn't
+#   4. the icon from the game's title image (mac/make_icon.sh: the disc's art, made here, never in the download)
+#   5. "Harry Potter and the Order of the Phoenix.app" in /Applications (~/Applications when /Applications isn't
 #      writable), then opened
 # The installer holds no game code or data. Same flow as the other ports' installers (HP2, NFSU2, the HP Xbox ports).
 # Environment: HP5_IMPORT_ISO=<iso> (no file dialog), HP5_INSTALL_DIR=<folder> (where the app goes), HP5_NO_UI=1 (no
@@ -90,14 +91,19 @@ fi
 
 # 3. the game's program: recompiled, compiled, linked
 rm -rf "$WORK/game"
-bash "$KIT/mac/build_game.sh" "$KIT" "$GAME" "$TEMPLATE/Contents/Frameworks" "$WORK/game" "$WORK/SpeedBreaker" "$PROG" \
+bash "$KIT/mac/build_game.sh" "$KIT" "$GAME" "$TEMPLATE/Contents/Frameworks" "$WORK/game" "$WORK/hpootp" "$PROG" \
   || fail "Building the game failed."
 
-# 4. the app
+# 4. the icon, from the game's title image (none if that fails: the app still works)
+say 94 "Making the icon from the game's title image"
+ICON="$WORK/AppIcon.icns"
+bash "$KIT/mac/make_icon.sh" "$GAME/default.xex" "$ICON" || { echo "no icon (mac/make_icon.sh failed)"; ICON=-; }
+
+# 5. the app
 say 95 "Putting $TITLE in $DEST"
-bash "$KIT/mac/assemble_app.sh" "$WORK/SpeedBreaker" "$TEMPLATE" "$DEST/$APP_NAME" \
+bash "$KIT/mac/assemble_app.sh" "$WORK/hpootp" "$TEMPLATE" "$ICON" "$DEST/$APP_NAME" \
   || fail "Putting the app in $DEST failed."
-rm -rf "$WORK/game" "$WORK/SpeedBreaker"   # the build's copy of the game's code goes; the game's files stay
+rm -rf "$WORK/game" "$WORK/hpootp" "$WORK/AppIcon.icns"   # the build's copy of the game's code goes; the game's files stay
 say 100 "Done: $TITLE is in $DEST"
 echo "installed: $DEST/$APP_NAME in $(( $(date +%s) - START )) s"
 ui && { sleep 1; open "$DEST/$APP_NAME"; }

@@ -12,6 +12,7 @@
 #include <stdafx.h>
 #include "report.h"
 #include "internal.h"
+#include <game/game_info.h>
 
 #include <cpu/guest_thread.h>
 #include <user/paths.h>
@@ -425,7 +426,7 @@ namespace report
         snprintf(s_sessionName, sizeof(s_sessionName), "%s", stamp.c_str());
         if (const char* v = std::getenv("NFSMW_SESSION_LOG"); v && v[0] == '0')
         {
-            fprintf(stderr, "[build] SpeedBreaker %s\n", BuildString());
+            fprintf(stderr, "[build] " SB_APP_NAME " %s (SpeedBreaker runtime)\n", BuildString());
             fprintf(stderr, "[log] no session log (NFSMW_SESSION_LOG=0)\n");
             return;
         }
@@ -476,7 +477,7 @@ namespace report
         if (pipe(fds) != 0)
 #endif
         {
-            fprintf(stderr, "[build] SpeedBreaker %s\n", BuildString());
+            fprintf(stderr, "[build] " SB_APP_NAME " %s (SpeedBreaker runtime)\n", BuildString());
             fprintf(stderr, "[log] pipe: %s (no session log)\n", strerror(errno));
             if (file >= 0)
                 close(file);
@@ -493,7 +494,7 @@ namespace report
             }
         if (fds[0] < 0 || fds[1] < 0)
         {
-            fprintf(stderr, "[build] SpeedBreaker %s\n", BuildString());
+            fprintf(stderr, "[build] " SB_APP_NAME " %s (SpeedBreaker runtime)\n", BuildString());
             fprintf(stderr, "[log] pipe: out of descriptors (no session log)\n");
             if (file >= 0)
                 close(file);
@@ -510,7 +511,7 @@ namespace report
         int terminal = DupAbove2(2);
         if (dup2(fds[1], 2) < 0)
         {
-            fprintf(stderr, "[build] SpeedBreaker %s\n", BuildString());
+            fprintf(stderr, "[build] " SB_APP_NAME " %s (SpeedBreaker runtime)\n", BuildString());
             fprintf(stderr, "[log] dup2: %s (no session log)\n", strerror(errno));
             close(fds[0]);
             close(fds[1]);
@@ -537,7 +538,7 @@ namespace report
         s_file.store(file, std::memory_order_relaxed);
         s_cappedFd = file;
         // The first lines of the file.
-        fprintf(stderr, "[build] SpeedBreaker %s\n", BuildString());
+        fprintf(stderr, "[build] " SB_APP_NAME " %s (SpeedBreaker runtime)\n", BuildString());
         if (file >= 0)
             fprintf(stderr, "[log] session %s (pid %d): %s\n", s_sessionName, int(getpid()), s_logPath.string().c_str());
 #ifdef _WIN32

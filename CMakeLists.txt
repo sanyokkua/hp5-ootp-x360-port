@@ -1,12 +1,13 @@
 # SpeedBreaker. GPL-3.0-or-later (see COPYING).
 #
-#   cmake -S . -B build/main -G Ninja -DCMAKE_BUILD_TYPE=Release \
+#   cmake -S . -B build/hp5 -G Ninja -DCMAKE_BUILD_TYPE=Release -DSB_GAME=hp5 \
 #         -DCMAKE_C_COMPILER=/opt/homebrew/opt/llvm/bin/clang \
 #         -DCMAKE_CXX_COMPILER=/opt/homebrew/opt/llvm/bin/clang++
-#   ninja -C build/main -j6
+#   ninja -C build/hp5
 #
-# Windows (clang-cl, lld-link, the static C runtime; see CMakePresets.json):
-#   cmake --preset windows-clang -B <build dir> -DCMAKE_PREFIX_PATH=<deps> -DFFMPEG_XMA=<deps>
+# The players' build is tools/make_dmg.sh's (Apple's clang, the installer kit).
+# The Windows branches below are the SpeedBreaker runtime's (clang-cl,
+# lld-link, the static C runtime); this port is built and tested on macOS only.
 #
 # Needs ppc-hp5/ (XenonRecomp output from your own default.xex) and tools/
 # (scripts/setup_tools.sh). -DSB_TESTS=ON adds the unit tests (tests/; run
@@ -79,11 +80,13 @@ if(NOT SB_GAME MATCHES "^(hp5)$")
 endif()
 message(STATUS "Game: ${SB_GAME}")
 
-# The version: the one place it is set. Everything else comes from it: the
-# log's [build] line, Settings > Advanced, bug reports' names, the Mac app's
-# version. CHANGELOG.md has an entry for each version (the in-game "What's
-# new" note is built from it: runtime/CMakeLists.txt).
-set(SB_VERSION_HP5 0.0.1)
+# The version: the VERSION file, the one place it is set. Everything else
+# comes from it: the log's [build] line, Settings > Advanced, bug reports'
+# names, the Mac app's version, the installer and its DMG (tools/make_dmg.sh).
+# CHANGELOG.md has an entry for each version (the in-game "What's new" note
+# is built from it: runtime/CMakeLists.txt).
+file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/VERSION" SB_VERSION_HP5 LIMIT_COUNT 1)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/VERSION")
 set(SB_VERSION ${SB_VERSION_HP5})
 project(SpeedBreaker VERSION ${SB_VERSION} LANGUAGES C CXX)
 
@@ -100,7 +103,7 @@ endif()
 
 if(WIN32)
     if(NOT SB_MSVC_FRONTEND OR NOT CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
-        message(FATAL_ERROR "Windows builds need clang-cl (the generated code is Clang-only): see CMakePresets.json")
+        message(FATAL_ERROR "Windows builds need clang-cl (the generated code is Clang-only)")
     endif()
     # One self-contained exe: the static C/C++ runtime (/MT) in every
     # configuration, which every dependency must match (lld-link refuses a

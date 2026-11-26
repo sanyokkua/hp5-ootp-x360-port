@@ -16,9 +16,8 @@
 //     running region's recompiled body;
 //   - a guest address the runtime names (a global, a return address, a
 //     constant) goes through region::Addr(usa), the running region's
-//     (pal_es_addresses.inc: survey/region_map.py maps every one the sources
-//     name and checks the PAL bytes there match; tests/region_addresses_check.py
-//     keeps the table complete).
+//     (NFS: Most Wanted's PAL table in SpeedBreaker; this port has the USA
+//     release only).
 // With the USA release running, Addr is the address itself and SB_ORIGINAL the
 // USA body: the USA game behaves exactly as before.
 #pragma once

@@ -668,7 +668,7 @@ namespace settings
             std::string version;
             if (!(lastVersion.empty() || lastVersion.size() > 64 ||
                     !std::all_of(lastVersion.begin(), lastVersion.end(), [](char c) { return std::isalnum(uint8_t(c)) || c == '.' || c == '-' || c == '+'; })))
-                version = std::format("# The SpeedBreaker version that ran last (the game keeps this up to date).\n{} = \"{}\"\n",
+                version = std::format("# The version of the game that ran last (the game keeps this up to date).\n{} = \"{}\"\n",
                     kLastVersionKey, lastVersion);
             std::string rates;
             for (int hz : notices)
@@ -1146,7 +1146,7 @@ namespace settings
         std::string Serialize(const std::array<double, kCount>& values)
         {
             std::string out =
-                "# SpeedBreaker settings, written by the game's settings menu. Hand edits\n"
+                "# " SB_APP_NAME " settings, written by the game's settings menu. Hand edits\n"
                 "# are fine while the game is closed; unknown keys are dropped on the next\n"
                 "# save. The environment variable after an option overrides it for one run\n"
                 "# without changing this file.\n";
@@ -1830,7 +1830,7 @@ namespace settings
             return false;
         }
         if (status == ReadStatus::Missing)
-            text = "# SpeedBreaker settings. The settings menu writes every option here when one\n"
+            text = "# " SB_APP_NAME " settings. The settings menu writes every option here when one\n"
                    "# changes; until then each one keeps its default.\n";
         std::string recorded(version);
         std::vector<int> notices;
@@ -1889,7 +1889,7 @@ namespace settings
             return false;
         }
         if (status == ReadStatus::Missing)
-            text = "# SpeedBreaker settings. The settings menu writes every option here when one\n"
+            text = "# " SB_APP_NAME " settings. The settings menu writes every option here when one\n"
                    "# changes; until then each one keeps its default.\n";
         if (std::string failed = WriteAtomically(path, WithoutAppTable(text) + AppTable(lastVersion, notices)); !failed.empty())
         {
@@ -1936,7 +1936,7 @@ namespace settings
             return false;
         }
         if (status == ReadStatus::Missing)
-            text = "# SpeedBreaker settings. The settings menu writes every option here when one\n"
+            text = "# " SB_APP_NAME " settings. The settings menu writes every option here when one\n"
                    "# changes; until then each one keeps its default.\n";
         if (std::string failed = WriteAtomically(path, WithoutAppTable(text) + AppTable(lastVersion, notices)); !failed.empty())
         {

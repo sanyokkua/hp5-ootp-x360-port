@@ -302,9 +302,9 @@ namespace report
                     : "(no crash or hang reports)");
 
             std::string readme = std::format(
-                "SpeedBreaker (" SB_GAME_TITLE ", Xbox 360): bug report\n"
+                SB_APP_NAME " for Mac (Xbox 360 port): bug report\n"
                 "Saved {} (session {}, {:.0f} s in)\n"
-                "Build: SpeedBreaker {}\n\n"
+                "Build: {} (SpeedBreaker runtime)\n\n"
                 "In here:\n",
                 stamp, SessionName(), SessionSeconds(), BuildString());
             for (const std::string& note : notes)

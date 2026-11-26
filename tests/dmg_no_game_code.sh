@@ -2,7 +2,8 @@
 # The players' DMG holds no game code and no game data. Fails on:
 #   - the disc's files by name (*.xex, *.big, *.xmv, *.wmv, $SystemUpdate, *.iso) or the recompiled code by name
 #     (ppc_recomp.*, ppc_func_mapping.cpp, ppc_config.h, libNfsmwRecompLib.a) or the game's program (the app's
-#     Contents/MacOS/SpeedBreaker) or the decrypted image (image.bin)
+#     Contents/MacOS/hpootp) or the decrypted image (image.bin), or an icon (*.icns: the game's icon is made from the
+#     player's disc at install time; the DMG has none)
 #   - a file with more than 50 distinct recompiled function names (sub_8XXXXXXX): the runtime refers to the game's
 #     functions by address, so its files name at most 1 (hp5.toml; 0.0.1's kit); a recompiled .cpp names hundreds to
 #     thousands, ppc_recomp_shared.h every one: recompiled code under another name
@@ -23,7 +24,7 @@ bad() { echo "FAIL: $1"; fail=1; }
 while IFS= read -r f; do bad "a game file by name: ${f#$MNT/}"; done < <(find "$MNT" \( -iname '*.xex' -o -iname '*.big' \
   -o -iname '*.xmv' -o -iname '*.wmv' -o -iname '$SystemUpdate' -o -iname '*.iso' -o -name 'ppc_recomp.*' \
   -o -name ppc_func_mapping.cpp -o -name ppc_config.h -o -name 'libNfsmwRecompLib*' -o -iname image.bin \
-  -o -path '*.app/Contents/MacOS/SpeedBreaker' \) -not -path "$MNT/Applications/*")
+  -o -path '*.app/Contents/MacOS/hpootp' -o -path '*.app/Contents/MacOS/SpeedBreaker' -o -iname '*.icns' \) -not -path "$MNT/Applications/*")
 python3 -I - "$MNT" "$ROOT" <<'PY' || fail=1
 import glob, hashlib, os, re, struct, sys
 mnt, root = sys.argv[1], sys.argv[2]

@@ -12,12 +12,12 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"; cd "$ROOT"
 export PATH="/opt/homebrew/bin:$PATH"
-VERSION="$(sed -n 's/^set(SB_VERSION_HP5 \([0-9.]*\)).*/\1/p' CMakeLists.txt)"
+VERSION="$(cat VERSION)"
 NAME="Harry Potter and the Order of the Phoenix"
 OUT=build/dmg; STAGE="$OUT/stage"; APP="$STAGE/$NAME Installer.app"; KIT="$APP/Contents/Resources/kit"
 DMG="$OUT/Harry-Potter-Order-of-the-Phoenix-$VERSION.dmg"
 DEPS="$ROOT/build/deps"
-[ -z "$(git status --porcelain -- runtime recomp config thirdparty mac installer tools CMakeLists.txt)" ] \
+[ -z "$(git status --porcelain -- runtime recomp config thirdparty mac installer tools CMakeLists.txt VERSION CHANGELOG.md)" ] \
   || { echo "uncommitted changes in the kit's sources: commit them first"; exit 1; }
 [ -f "$DEPS/lib/libSDL3.0.dylib" ] && [ -f "$DEPS/ffmpeg-xma/lib/libavcodec.a" ] \
   || { echo "run scripts/macos/build_deps.sh build/deps first"; exit 1; }
@@ -33,13 +33,15 @@ ninja -C "$XR" XenonRecomp >/dev/null
 # the runtime (and, to link and test it here, the recompiled code of this Mac's disc)
 [ -f build/kit/build.ninja ] || cmake -S . -B build/kit -G Ninja -DCMAKE_BUILD_TYPE=Release -DSB_GAME=hp5 \
   -DCMAKE_C_COMPILER="$CC" -DCMAKE_CXX_COMPILER="$CXX" -DCMAKE_PREFIX_PATH="$DEPS" -DFFMPEG_XMA="$DEPS/ffmpeg-xma" >/dev/null
-ninja -C build/kit SpeedBreaker >/dev/null
+ninja -C build/kit SpeedBreaker >/dev/null   # the CMake target; the program is runtime/hpootp
 
 rm -rf "$OUT" && mkdir -p "$APP/Contents/MacOS"
 # the kit: XenonRecomp, its config, the runtime's objects, the app without its program (tools/kit.py); our scripts
 python3 -I tools/kit.py build/kit "$XR/XenonRecomp/XenonRecomp" "$KIT"
-mkdir -p "$KIT/mac" "$KIT/licenses"
-cp mac/build_game.sh mac/assemble_app.sh mac/import_disc.py mac/xiso.py "$KIT/mac/"
+mkdir -p "$KIT/mac/icon" "$KIT/licenses"
+cp mac/build_game.sh mac/assemble_app.sh mac/make_icon.sh mac/import_disc.py mac/xiso.py "$KIT/mac/"
+cp mac/icon/xex_title_image.py mac/icon/squircle.swift "$KIT/mac/icon/"
+swiftc -O -o "$KIT/mac/icon/squircle" mac/icon/squircle.swift -target arm64-apple-macos15.0 2>/dev/null || echo "note: no swiftc, squircle compiled at install"
 # the installer
 cp installer/install.sh "$APP/Contents/MacOS/installer" && chmod 755 "$APP/Contents/MacOS/installer"
 cp installer/clt.sh installer/progress.js "$KIT/"

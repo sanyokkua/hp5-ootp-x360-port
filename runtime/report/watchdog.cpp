@@ -331,8 +331,8 @@ namespace report
         {
             std::vector<ThreadSample> samples = SampleThreads();
             std::string text;
-            text += "SpeedBreaker (" SB_GAME_TITLE ", Xbox 360): hang report\n";
-            text += std::format("Build: SpeedBreaker {}\n", BuildString());
+            text += SB_APP_NAME " for Mac (Xbox 360 port): hang report\n";
+            text += std::format("Build: {} (SpeedBreaker runtime)\n", BuildString());
             text += std::format("Session: {} (log: {}.log), {:.1f} s in; written {}\n", SessionName(), SessionName(),
                 SessionSeconds(), detail::TimeStamp());
             text += "Why: " + reason + "\n";

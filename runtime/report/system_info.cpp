@@ -7,6 +7,7 @@
 #include <stdafx.h>
 #include "report.h"
 #include "internal.h"
+#include <game/game_info.h>
 
 #include <user/paths.h>
 #include <user/settings.h>
@@ -443,7 +444,7 @@ namespace report
     std::string SystemSummary()
     {
         std::string text;
-        text += "Build: SpeedBreaker " + std::string(BuildString()) + "\n";
+        text += "Build: " SB_APP_NAME " " + std::string(BuildString()) + " (SpeedBreaker runtime)\n";
         text += "OS: " + OsText() + "\n";
         if (std::string machine = MachineText(); !machine.empty())
             text += "Machine: " + machine + "\n";

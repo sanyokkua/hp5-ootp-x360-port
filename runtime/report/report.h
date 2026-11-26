@@ -151,7 +151,7 @@ namespace report
     //                                 the app is inactive from <s> seconds for
     //                                 <d> seconds ("b": in the background too):
     //                                 SDL's app events, each delivered twice, as
-    //                                 on iOS (scripts/test_suspend.sh)
+    //                                 on iOS (SpeedBreaker's scripts/test_suspend.sh)
     //   NFSMW_TEST_SUSPEND_GPU_ONLY=1 inactive holds only the GPU, as before the
     //                                 game's clocks could stop (the test's red
     //                                 baseline)

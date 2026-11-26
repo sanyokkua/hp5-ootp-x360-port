@@ -10,5 +10,5 @@ if [ -n "$SAVE_FROM" ]; then
   mkdir -p "$P" && rm -rf "$P/save" && cp -R "$SAVE_FROM" "$P/save"
 fi
 HOME="$H" NFSMW_GAME_DIR="$PWD/game-hp5/files" NFSMW_STUB_CONTINUE=${NFSMW_STUB_CONTINUE:-1} \
-  timeout "$S" build/hp5/runtime/SpeedBreaker > "$H/stdout.log" 2>&1
+  timeout "$S" build/hp5/runtime/hpootp > "$H/stdout.log" 2>&1
 echo "exit $?" >> "$H/stdout.log"

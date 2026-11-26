@@ -14,7 +14,8 @@ lib/                the runtime's objects (runtime/: the kernel, GPU, audio, inp
                     as @PPC@, the kit as @KIT@ and the app's Frameworks as @FW@; cflags.txt = the build's flags for the
                     recompiled code (include paths and force-includes as @KIT@ and @PPC@)
 app/                the app without its program (scripts/macos/make_app.py's bundle: Frameworks with SDL3, the Vulkan
-                    loader, glslang, SPIRV-Tools and MoltenVK, the icon, the licences, Info.plist)
+                    loader, glslang, SPIRV-Tools and MoltenVK, the licences, Info.plist; no icon: the installer makes it
+                    from the player's disc, mac/make_icon.sh)
 manifest_hp5.inc    the disc's file names, sizes and SHA-256 (runtime/install), for mac/import_disc.py
 mac/build_game.sh recompiles the player's default.xex, compiles it with clang and links (on their Mac).
 """
@@ -104,7 +105,7 @@ out, objs, seen = [], [], set()
 for a in link[1:]:
     # the build's -O3 stays: Apple's clang passes it to the linker, which lays the code out by it (without it the
     # program came out 63 KB larger and unlike the tested one)
-    if a in ('-arch', 'arm64', '-isysroot', '-o', 'runtime/SpeedBreaker') \
+    if a in ('-arch', 'arm64', '-isysroot', '-o', 'runtime/hpootp') \
             or a.startswith(('-mmacosx-version-min', '-Wl,-search_paths_first', '-Wl,-headerpad', '-Wl,-rpath',
                              '/Library/Developer/', '/Applications/Xcode')):
         continue
@@ -136,7 +137,7 @@ with tempfile.TemporaryDirectory() as t:
     print(run(sys.executable, '-I', os.path.join(ROOT, 'scripts', 'macos', 'make_app.py'), build, t,
               '--min-macos=15.0').strip())
     app = glob.glob(os.path.join(t, '*.app'))[0]
-    os.remove(os.path.join(app, 'Contents', 'MacOS', 'SpeedBreaker'))
+    os.remove(os.path.join(app, 'Contents', 'MacOS', 'hpootp'))
     shutil.rmtree(os.path.join(app, 'Contents', '_CodeSignature'), ignore_errors=True)
     shutil.copytree(app, os.path.join(kit, 'app', os.path.basename(app)), symlinks=True)
 missing = [n[4:] for n in out if n.startswith('@FW@/')

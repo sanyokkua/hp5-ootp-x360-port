@@ -49,14 +49,6 @@ namespace
         return out;
     }
 
-    // set(<name> x.y.z) in CMakeLists.txt.
-    std::string CMakeVersion(const std::string& cmake, const std::string& name)
-    {
-        std::smatch m;
-        const std::regex re("\\nset\\(" + name + " ([0-9]+\\.[0-9]+\\.[0-9]+)\\)");
-        return std::regex_search(cmake, m, re) ? m[1].str() : std::string();
-    }
-
     void Names()
     {
         CHECK(std::string_view(SB_APP_NAME) == "Harry Potter and the Order of the Phoenix", "%s", SB_APP_NAME);
@@ -121,13 +113,17 @@ namespace
         }
     }
 
-    // The version (CMakeLists.txt) and its changelog's entry, which the build
-    // turns into the "What's new" note.
+    // The version (the VERSION file, read by CMakeLists.txt) and its
+    // changelog's entry, which the build turns into the "What's new" note.
     void Versions(const std::string& root)
     {
         const std::string cmake = Read(root + "/CMakeLists.txt");
-        const std::string version = CMakeVersion(cmake, "SB_VERSION_HP5");
-        CHECK(!version.empty(), "set(SB_VERSION_HP5 ...) in CMakeLists.txt");
+        std::string version = Read(root + "/VERSION");
+        while (!version.empty() && (version.back() == '\n' || version.back() == '\r' || version.back() == ' '))
+            version.pop_back();
+        CHECK(!version.empty() && version.find_first_not_of("0123456789.") == std::string::npos, "VERSION holds x.y.z");
+        CHECK(Has(cmake, "file(STRINGS \"${CMAKE_CURRENT_SOURCE_DIR}/VERSION\" SB_VERSION_HP5 LIMIT_COUNT 1)"),
+            "CMakeLists.txt reads VERSION");
         CHECK(Has(cmake, "project(SpeedBreaker VERSION ${SB_VERSION} LANGUAGES C CXX)"), "project() takes the game's version");
         const std::string log = Read(root + "/CHANGELOG.md");
         CHECK(Has(log, "\n## v" + version), "CHANGELOG.md has v%s", version.c_str());

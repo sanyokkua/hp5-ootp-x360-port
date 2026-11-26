@@ -4509,7 +4509,7 @@ void main()
     }
 
     // NFSMW_TEST_SUSPEND_GPU_ONLY=1: hold only the GPU, as before the game's
-    // clocks could stop (7303475): scripts/test_suspend.sh's red baseline, in
+    // clocks could stop (7303475): SpeedBreaker's scripts/test_suspend.sh's red baseline, in
     // which the movie runs ahead after each resume.
     static bool SuspendGpuOnly()
     {

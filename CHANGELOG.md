@@ -3,25 +3,21 @@
 What changed in each version of the Harry Potter and the Order of the Phoenix port, newest first. The game shows a
 version's entry once, the first time that version starts (it is built into the game).
 
-## v0.0.1 (unreleased)
+## v0.1.0 (2026-11-26)
 
-The start of the port: the SpeedBreaker Xbox 360 runtime (from the NFS: Undercover port) with every NFS game hook taken
-out, set up for *Harry Potter and the Order of the Phoenix* (Xbox 360, USA, title 45410819).
+First release: the USA Xbox 360 disc of *Harry Potter and the Order of the Phoenix*, translated and built on your Mac by
+the installer, from your own disc image. Played from a new game through the logos and movies, Little Whinging, the
+dementors and the Patronus lesson, Grimmauld Place and into Hogwarts (the courtyard and the Gryffindor common room), with
+saving and Continue.
 
-- New game `SB_GAME=hp5`: recompiled code from `ppc-hp5/` (`config/hp5/hp5.toml`), the game interface as no-op stubs
-  (`runtime/game/hp5/`), the installer's file list for the USA disc, its own import stubs.
-- Player folder `~/Library/Application Support/Harry Potter and the Order of the Phoenix/`; the settings overlay in gold
-  and purple.
-- Removed: NFS: Most Wanted, Carbon, ProStreet and Undercover support (their hooks, configs, manifests, region table,
-  iOS, SteamOS and Windows packaging, and their tests).
-- Not playable yet: boot work has not started.
-- Mac installer, as in the other ports: a DMG with no game code (`tools/make_dmg.sh`) whose installer copies and
-  checks your USA disc's files into the player folder, recompiles `default.xex` with XenonRecomp (its output checked
-  against the tested one), compiles it with Apple's Command Line Tools and puts the app in Applications (about a minute
-  on an M1 Pro). XenonRecomp (with this project's patches) and extract-xiso are vendored in `thirdparty/`: nothing is
-  cloned to build.
-- Settings menu: every row now explains what it changes and that it applies at once; rows that did nothing in this
-  game are gone (Aspect Ratio, HDR Format, HDR Paper White, Asynchronous Shaders, the Wheel page), and the Controls
-  page names Xbox controls instead of NFS actions (docs/PORTING.md, "Settings overlay audit").
-- Little Whinging no longer turns yellow, red and white, nor the Patronus tutorial white: a clear the game draws at
-  4x MSAA and half pitch now also clears the 1x scene in the same EDRAM.
+- The game's own 30 fps, or 60 fps in levels and cutscenes (Settings > Display > Gameplay Frame Rate); the game moves at
+  the same speed either way.
+- Up to 4x the Xbox 360's resolution, anti-aliasing, upscaling (FSR 1), sharpening, anisotropic filtering, HDR on Macs
+  with an HDR screen, a brightness setting and the console's display gamma.
+- A settings menu over the game: Back + Start on a controller, F1 or Cmd+, on the keyboard. Every row says what it
+  changes; all apply at once.
+- Controllers that macOS knows (Xbox, PlayStation, MFi) and the keyboard.
+- Fixed on the way: a crash on the swing in Little Whinging, scenes slowly turning white, yellow and red, rare one-frame
+  "exploding" characters at 60 fps, and a thin light line along the top and left edges at 2x and 3x.
+- Known limits: the later chapters (lessons, Dumbledore's Army, the Ministry) aren't played through yet; vibration is
+  passed to the controller but no scene tested used it; HDR was tried only on a MacBook Pro's XDR screen.

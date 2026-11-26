@@ -313,7 +313,7 @@ def check(app, minimum, sdk):
           f'({plist.get("SpeedBreakerCommit")}): {"ok" if good else "FAIL"}')
     ok &= bool(good)
     files = macho_files(app)
-    exe = os.path.join(app, 'Contents/MacOS', plist.get('CFBundleExecutable', 'SpeedBreaker'))
+    exe = os.path.join(app, 'Contents/MacOS', plist.get('CFBundleExecutable', 'hpootp'))
     floor = version_tuple(minimum)
     print(f'2. {len(files)} Mach-O files:')
     for f in files:

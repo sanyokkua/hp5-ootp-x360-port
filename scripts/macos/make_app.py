@@ -6,7 +6,7 @@
 # build/main), in build/app ("Harry Potter and the Order of the Phoenix.app";
 # its game, saves and settings are in ~/Library/Application Support/Harry
 # Potter and the Order of the Phoenix, user/paths.h):
-#   Contents/MacOS/SpeedBreaker      the game
+#   Contents/MacOS/hpootp            the game
 #   Contents/Frameworks/             the libraries it links (SDL3, the Vulkan
 #                                    loader, glslang, SPIRV-Tools, and what
 #                                    they link), named @rpath/<file>, and
@@ -15,8 +15,10 @@
 #                                    version only with MOLTENVK_VERSION=<it>)
 #   Contents/Resources/vulkan/icd.d/ MoltenVK's manifest (the Vulkan loader
 #                                    looks for drivers in the app's bundle)
-#   Contents/Resources/AppIcon.icns  from scripts/macos/AppIcon.png (a
-#                                    placeholder; scripts/macos/make_icon.py)
+#   Contents/Resources/AppIcon.icns  not made here: the installer makes it
+#                                    from the player's disc (mac/make_icon.sh),
+#                                    so this bundle, the installer kit's app,
+#                                    holds no game art
 #   Contents/Resources/licenses/     COPYING, NOTICE, THIRD_PARTY_NOTICES.md,
 #                                    LICENSES/, and each bundled library's
 #                                    own license files (from build_deps.sh's
@@ -98,7 +100,7 @@ if TEST and DMG:
     raise SystemExit('make_app.py: --test and --dmg: a test app is never a download')
 BUILD = os.path.abspath(ARGS[0] if len(ARGS) > 0 else os.path.join(ROOT, 'build/main'))
 OUT = os.path.abspath(ARGS[1] if len(ARGS) > 1 else os.path.join(ROOT, 'build/app'))
-BIN = os.path.join(BUILD, 'runtime/SpeedBreaker')
+BIN = os.path.join(BUILD, 'runtime/hpootp')
 MOLTENVK = os.environ.get('MOLTENVK', '/opt/homebrew/opt/molten-vk/lib/libMoltenVK.dylib')
 # The MoltenVK the releases ship (v0.1.0 and on): the Vulkan driver, so another
 # version can change how the game runs and how fast. A `brew upgrade` must not
@@ -155,11 +157,10 @@ def cache_value(key):
 # Each game's app (SB_GAME, the top-level CMakeLists.txt): its name (the
 # bundle's, the displayed one and the menu bar's), bundle identifier, the
 # names of its dmg and symbols, its icon (in scripts/macos/), and its
-# trademark line. The program inside stays Contents/MacOS/SpeedBreaker in
-# both (the installer's hints name it).
+# trademark line. The program inside is Contents/MacOS/hpootp.
 GAMES = {
-    'hp5': {'name': 'Harry Potter and the Order of the Phoenix', 'id': 'local.hp5ootp.HarryPotterOrderOfThePhoenix',
-            'file': 'HP5-OotP', 'icon': 'AppIcon.png',
+    'hp5': {'name': 'Harry Potter and the Order of the Phoenix', 'id': 'io.github.sanyokkua.hp5ootp',
+            'file': 'HP5-OotP',
             'trademarks': 'Harry Potter and the Order of the Phoenix is a trademark of Warner Bros. Entertainment; '
                           'the game is Electronic Arts\'s'},
 }
@@ -541,7 +542,7 @@ def main():
     icd = os.path.join(resources, 'vulkan/icd.d')
     for d in (macos, frameworks, icd):
         os.makedirs(d)
-    exe = os.path.join(macos, 'SpeedBreaker')
+    exe = os.path.join(macos, 'hpootp')
     shutil.copy2(BIN, exe)
     # The full symbols for us, then the debug map out of the app's copy.
     symbols = os.path.join(OUT, 'symbols')
@@ -594,18 +595,6 @@ def main():
                 '        "library_path": "../../../Frameworks/libMoltenVK.dylib",\n'
                 '        "api_version": "1.4.0",\n        "is_portability_driver": true\n    }\n}\n')
 
-    # The icon, every size macOS asks for.
-    with tempfile.TemporaryDirectory() as tmp:
-        iconset = os.path.join(tmp, 'AppIcon.iconset')
-        os.makedirs(iconset)
-        src = os.path.join(ROOT, 'scripts/macos', g['icon'])
-        for size in (16, 32, 128, 256, 512):
-            for scale in (1, 2):
-                px = size * scale
-                name = f'icon_{size}x{size}' + ('@2x' if scale == 2 else '') + '.png'
-                run('sips', '-z', str(px), str(px), src, '--out', os.path.join(iconset, name))
-        run('iconutil', '-c', 'icns', iconset, '-o', os.path.join(resources, 'AppIcon.icns'))
-
     # Every binary here runs on the macOS the plist promises, and so does the
     # FFmpeg linked into the game (an archive built for a newer macOS links
     # with only an ld warning).
@@ -641,7 +630,7 @@ def main():
     with open(os.path.join(contents, 'Info.plist'), 'wb') as p:
         plistlib.dump({
             'CFBundleDevelopmentRegion': 'en',
-            'CFBundleExecutable': 'SpeedBreaker',
+            'CFBundleExecutable': 'hpootp',
             'CFBundleIconFile': 'AppIcon',
             'CFBundleIdentifier': g['id'],
             'CFBundleInfoDictionaryVersion': '6.0',
@@ -654,7 +643,7 @@ def main():
             'LSMinimumSystemVersion': minimum,
             # A game: macOS Game Mode (CPU/GPU priority, lower Bluetooth
             # latency for controllers) when it runs fullscreen.
-            'LSApplicationCategoryType': 'public.app-category.racing-games',
+            'LSApplicationCategoryType': 'public.app-category.adventure-games',
             'GCSupportsControllerUserInteraction': True,
             'NSHighResolutionCapable': True,
             'NSHumanReadableCopyright': 'Copyright (C) 2026 the port\'s and SpeedBreaker\'s contributors. Free software '

@@ -34,6 +34,8 @@ xcuserdata/
 !/tools/kit.py
 !/tools/make_dmg.sh
 !/tools/publish_check.sh
+!/tools/make_source_archive.sh
+!/tools/smoke.sh
 # Frame dumps and captured shaders (game data)
 *.ppm
 *.pfm

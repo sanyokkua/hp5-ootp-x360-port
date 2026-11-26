@@ -605,7 +605,7 @@ def main():
 
     # 4. the linked game
     print('4. the linked game (for the record):')
-    print('\n'.join(linked_report(os.path.join(build, 'runtime/SpeedBreaker'), os.path.join(other, 'runtime/SpeedBreaker'))))
+    print('\n'.join(linked_report(os.path.join(build, 'runtime/hpootp'), os.path.join(other, 'runtime/hpootp'))))
     print('PASS' if ok else 'FAILED')
     sys.exit(0 if ok else 1)
 

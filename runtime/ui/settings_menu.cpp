@@ -1052,7 +1052,7 @@ namespace ui
                         ImGui::TextWrapped(SB_APP_NAME " %s", report::BuildString());
                         // GPL-3.0 section 5(d): the interface shows the
                         // legal notices (NOTICE, THIRD_PARTY_NOTICES.md).
-                        ImGui::TextWrapped("Copyright (C) 2026 project(u) and SpeedBreaker contributors. Free software under the "
+                        ImGui::TextWrapped("Built on the SpeedBreaker runtime, copyright (C) 2026 project(u) and SpeedBreaker contributors. Free software under the "
                                            "GPL-3.0-or-later, with no warranty; third-party licenses come with the game. Not affiliated "
                                            "with Warner Bros., Electronic Arts or Microsoft.");
                         ImGui::PopStyleColor();

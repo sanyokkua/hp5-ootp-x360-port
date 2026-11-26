@@ -15,3 +15,5 @@ out, set up for *Harry Potter and the Order of the Phoenix* (Xbox 360, USA, titl
 - Removed: NFS: Most Wanted, Carbon, ProStreet and Undercover support (their hooks, configs, manifests, region table,
   iOS, SteamOS and Windows packaging, and their tests).
 - Not playable yet: boot work has not started.
+- Little Whinging no longer turns yellow, red and white, nor the Patronus tutorial white: a clear the game draws at
+  4x MSAA and half pitch now also clears the 1x scene in the same EDRAM.

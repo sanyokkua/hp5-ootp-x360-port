@@ -99,7 +99,38 @@ Fix, in general form:
 How it was found: the crash report's guest `lr` and host offset, the generated C++ of the function, then a one-off
 `PPC_FUNC(sub_825380C8)` hook printing the vtable target, then grepping the output for `// ERROR`.
 
-## 4. Next
+## 4. Renderer: Direct3D's 4x MSAA clear rectangle (yellow, red and white scenes)
+
+Symptom: from the first gameplay shot at Little Whinging (~96 s) the picture brightened frame by frame until grass, sky and
+clothes were flat white with yellow and red rims; the Patronus tutorial was almost all white; a jagged line ran along
+the horizon. The swing cutscene and menus were fine.
+
+Cause: the game (Xbox 360 Direct3D) clears its 1280x736 scene (1x, EDRAM pitch 1280, colour at base 0, depth at 736)
+with one draw: a rectangle at **4x MSAA and pitch 640** (640x368 pixels of 2x2 samples: the same EDRAM tiles), no
+blending, depth ALWAYS and written, stencil REPLACE (draw log: `init 00030088 surf 0a020280 bl0 00010001 dctl 00008777`).
+The renderer keeps each EDRAM layout (base, format, pitch) as an image of its own, so the clear filled the pitch-640
+image and never reached the scene's colour and depth. Depth is reversed (GEQUAL): it only grew, moving geometry failed
+the test against old frames and old pixels stayed, and the four additive bloom passes (`bl0 07060101`) added onto them
+every frame, to saturation per channel (blue first: yellow, then green: red, then white).
+
+Evidence: no float or 7e3 targets anywhere (every colour target is format 0, 8_8_8_8); the shader constants and the
+colour-grade vertex colours did not change as it brightened; skipping the post draws left trails of earlier frames; and
+a test that also cleared the pitch-1280 colour and depth at that draw gave a normal picture (and the houses on the
+horizon instead of the jagged line).
+
+Fix (general, `gpu/draw_clear.h`, `renderer.cpp` `PropagateDrawClear`): a draw that is a clear (rectangle list, pixel
+shader with no texture or kill, no alpha test, unblended full-mask colour, and/or depth ALWAYS + write; stencil when
+ALWAYS + REPLACE with all bits) also fills every other target at the same EDRAM base and format whose tile rows are its
+rows (same tiles per row after MSAA), over the tiles the rectangle covered, by a scaled nearest blit of what it wrote
+(one value: exact). Targets remember the MSAA of their last draw. ProStreet's `ClearOverlappedDepth` covers resolve
+clears at other bases; this covers drawn clears at the same base. Log: `draw clear at base 0 (pitch 640, msaa 2) also
+clears the colour target at pitch 1280 (msaa 0)`. Test: `tests/draw_clear_test.cpp`.
+
+Debugging aids used (not committed): a drawlog line with the pixel shader constants and first vertices, and skipping
+draws by shader hash or blend control. A small standalone translator driver (`shader_translator.cpp` + `xenos/ucode.cpp`)
+turns `NFSMW_DUMP_SHADERS` microcode into GLSL for reading.
+
+## 5. Next
 
 1. Build and boot with `NFSMW_GAME_DIR=$PWD/game-hp5/files`; fix boot blockers one log line at a time
    (`NFSMW_STUB_CONTINUE=1` to go past unimplemented imports).

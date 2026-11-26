@@ -127,6 +127,19 @@ namespace
         auto* args = Guest<be<uint32_t>>(buffer);
         switch (message)
         {
+        case 0x000B0006: // XUserSetContextEx(user, context id at +16, value at +20): rich presence
+        {
+            // Accepted and not kept (Xenia does the same). OotP sends one
+            // about every second in gameplay.
+            static bool said = false;
+            if (!said && length >= 24)
+            {
+                said = true;
+                fprintf(stderr, "[xgi] SetContext: user %u, context %08X = %u (logged once)\n", uint32_t(args[0]),
+                    uint32_t(args[4]), uint32_t(args[5]));
+            }
+            return X_E_SUCCESS;
+        }
         case 0x000B0008: // XUserWriteAchievements(count, {user index, achievement id}*)
         {
             // Accepted and not kept: there is no profile to unlock them in

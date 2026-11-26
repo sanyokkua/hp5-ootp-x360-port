@@ -10,7 +10,7 @@ disc image (.iso) of Harry Potter and the Order of the Phoenix for the Xbox 360,
 2. If macOS asks for Apple's Command Line Tools, click Install. The installer waits and goes on by itself.
 3. Choose your disc image. The installer copies and checks the game's files (about 4.6 GB) to
    ~/Library/Application Support/Harry Potter and the Order of the Phoenix, translates the game's program
-   to C++ and compiles it on your Mac (a few minutes, once).
+   to C++ and compiles it on your Mac (about a minute on an M1 Pro, once).
 4. "Harry Potter and the Order of the Phoenix" is put in Applications and opens. Play it from there from now on.
    Settings menu: Back + Start on a controller, F1 (fn+F1 on a MacBook) or Cmd+,.
 

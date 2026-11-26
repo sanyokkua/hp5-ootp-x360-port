@@ -1,37 +1,36 @@
-SpeedBreaker
-Copyright (C) 2026 project(u) and SpeedBreaker contributors
+Harry Potter and the Order of the Phoenix for Mac
+Copyright (C) 2026 Oleksandr Kostenko (sanyokkua) and contributors
+Built on SpeedBreaker, Copyright (C) 2026 project(u) and SpeedBreaker contributors
 
-SpeedBreaker is free software: you can redistribute it and/or modify it under
-the terms of the GNU General Public License as published by the Free Software
-Foundation, either version 3 of the License, or (at your option) any later
-version (GPL-3.0-or-later). The full text of version 3 is in COPYING.
+This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public
+License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later
+version (GPL-3.0-or-later). The full text of version 3 is in COPYING. It is distributed in the hope that it will be
+useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR
+PURPOSE. See the GNU General Public License for more details.
 
-SpeedBreaker is distributed in the hope that it will be useful, but WITHOUT
-ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
-FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+The runtime (runtime/) is SpeedBreaker's, by project(u) and the SpeedBreaker contributors
+(https://github.com/SpeedBreakerProject, GPL-3.0-or-later), from SpeedBreaker: Carbon v0.1.3 by way of the NFS:
+ProStreet and NFS: Undercover ports (https://github.com/sanyokkua/speedbreaker-undercover). Parts of it are adapted from
+Unleashed Recompiled by hedge-dev (GPL-3.0-or-later; each such file says so at the top), and its Xenos GPU headers are
+ported from Xenia (BSD-3-Clause). The recompiler (thirdparty/XenonRecomp) is hedge-dev's XenonRecomp (MIT) with the
+patches in patches/xenonrecomp. Their files keep their authorship. Where the runtime and the recompiler came from is in
+docs/upstream-patches/README.md, and this project's changes are in its git history. Anyone reusing this project's code:
+keep this credit, and the links to their projects, with it.
 
-SpeedBreaker includes, and is built with, software by others under their own
-licenses: see THIRD_PARTY_NOTICES.md and the LICENSES folder.
+The installer model (a kit that builds the game on the player's Mac from their own disc), the kit, build and icon scripts
+adapt those of the series' ports, which come from NFSU2Deadware by LeoDeadware (https://github.com/LeoDeadware/NFSU2Deadware,
+MIT, LICENSES/MIT-NFSU2Deadware.txt).
 
-Source code: SpeedBreaker's own is at
-https://github.com/SpeedBreakerProject/speedbreaker, and each download names
-the commit it was built from (in VERSION, or the Mac app's Info.plist). The
-downloads also contain code by others under the GNU LGPL or GPL: FFmpeg (with
-SpeedBreaker's patch) and libmspack in every download, and the GNU C Library
-and GCC's runtime libraries in the SteamOS x86-64 download. Their complete
-source code, at the versions used, is published next to the downloads of each
-release on the project's Releases page, as
-SpeedBreaker-<version>-third-party-source.tar.xz. If it is ever missing, ask
-through the project's issue tracker: for at least three years after a
-release, its copy is provided at no charge.
+This project includes, and is built with, software by others under their own licenses: see THIRD_PARTY_NOTICES.md and
+the LICENSES folder. The installer kit carries FFmpeg (with SpeedBreaker's patch) and libmspack, both under the GNU LGPL
+2.1, as libraries linked on the player's Mac. Their complete source code, at the versions used, is published next to the
+downloads of each release on the project's Releases page, as
+Harry-Potter-Order-of-the-Phoenix-<version>-third-party-source.tar.xz (tools/make_source_archive.sh makes it). If it is
+ever missing, ask through the project's issue tracker: for at least three years after a release, a copy is provided at
+no charge.
 
-SpeedBreaker is an unofficial, fan-made project. It is not affiliated with,
-endorsed by, or sponsored by Electronic Arts Inc., the Need for Speed brand or
-Valve Corporation. "Need for Speed" and "Most Wanted" are trademarks of
-Electronic Arts Inc. Steam, Steam Deck, Steam Machine, Steam Frame and SteamOS
-are trademarks of Valve Corporation. All other trademarks belong to their
-respective owners.
-
-No game files are included or distributed. To play, you need your own legally
-obtained backup (a disc image) of your own Xbox 360 disc of Need for Speed:
-Most Wanted (2005). The in-app installer verifies it and installs it.
+No game code or data is part of this project or its releases: the game is built on the player's Mac from their own
+disc image of the Xbox 360 game. Harry Potter characters, names and related indicia are trademarks of and (C) Warner
+Bros. Entertainment Inc.; the game was developed by EA UK and published by Electronic Arts Inc. Xbox 360 is a trademark
+of Microsoft. "Need for Speed" is a trademark of Electronic Arts Inc. This is an unofficial fan project, not affiliated
+with or endorsed by Warner Bros., Electronic Arts or Microsoft.

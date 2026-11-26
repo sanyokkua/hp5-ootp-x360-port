@@ -2,7 +2,8 @@
 
 Harry Potter and the Order of the Phoenix (Xbox 360, USA, title 45410819), step by step: the decisions and what went wrong.
 
-**Current state:** 0.0.1, unreleased. Boots through the menus and movies into the first chapter (section 3).
+**Current state:** 0.1.0 prepared for release (2026-11-26, section 10). Plays from a new game through Little Whinging,
+the Patronus lesson and Grimmauld Place into Hogwarts, with saving and Continue; 30 or 60 fps. Open items: section 11.
 
 ## 0. The import (from speedbreaker-undercover)
 
@@ -17,8 +18,7 @@ already has NFS removed:
 - **Identity:** `runtime/game/game_info.h`, `user/paths.h` (player folder
   `~/Library/Application Support/Harry Potter and the Order of the Phoenix/`), `install/placement.h`, `ui/theme.h` (gold
   `#F5C542` strokes, purple `#8A5CF5` fills), the Windows exe name `HP5-OotP.exe`, `scripts/macos/make_app.py`. The Mac
-  executable inside the build stays `SpeedBreaker` (renaming the CMake target touches every script and test; not worth it
-  yet).
+  program is `hpootp` since 0.1.0 (`OUTPUT_NAME`; the CMake target keeps the runtime's name `SpeedBreaker`).
 - **Installer manifest:** `runtime/install/manifest_hp5.inc` from `scripts/gen_install_manifest.py game-hp5/files`: the seven
   game files (data, data2, data3, movies, movies2, music `.big` and `default.xex`), 4,838,362,561 bytes; the console's
   `$SystemUpdate` folder is left out.
@@ -144,7 +144,7 @@ macOS 15), then `tools/make_dmg.sh` (refuses uncommitted kit sources). It builds
   `ppc_context.h`, `ppc.sha256` = the SHA-256 of each of the 173 files XenonRecomp makes from the USA `default.xex`),
   `include/` (SIMDe and `runtime/cpu`'s three force-includes), `lib/` (the runtime's 99 objects, 5 static libraries
   with FFmpeg-XMA's, `link.txt`, `cflags.txt`, read from build/kit's Ninja commands), `app/` (make_app.py's bundle of
-  build/kit with `Contents/MacOS/SpeedBreaker` taken out: Frameworks, MoltenVK, icon, licences, Info.plist),
+  build/kit with `Contents/MacOS/hpootp` taken out: Frameworks, MoltenVK, licences, Info.plist; no icon),
   `manifest_hp5.inc`; plus `mac/` (import_disc.py, xiso.py, build_game.sh, assemble_app.sh) and the licences;
 - `build/dmg/Harry-Potter-Order-of-the-Phoenix-<version>.dmg` (13 MB) + `.sha256`, then `tests/dmg_no_game_code.sh`.
 
@@ -155,13 +155,16 @@ manifest's 7 files, hashed while copied; the `.nfsmw-install` marker the game's 
 `FindGameInstall` takes the folder and the in-app installer never runs) → `mac/build_game.sh` (XenonRecomp in a work
 folder laid out like the repo, output checked against `ppc.sha256`; `xargs -P` = performance cores; `libtool -static`
 into `libNfsmwRecompLib.a` as CMake does, so the runtime's functions replace recompiled ones exactly as in the dev
-build; link with link.txt) → `mac/assemble_app.sh` (the kit's app + the program, ad-hoc signed) → `/Applications`.
+build; link with link.txt) → `mac/make_icon.sh` (the icon from the game's title image: the XEX2 resource list,
+optional header 0x2FF, names the XDBF; the image is AES-128-CBC with the retail key's session key, `/usr/bin/openssl`
+decrypts it, then basic decompression; XDBF namespace 2, id 0x8000 is a 64x64 PNG; the HP ports' squircle) →
+`mac/assemble_app.sh` (the kit's app + the program + the icon, ad-hoc signed) → `/Applications`.
 
 **Measured** (M1 Pro, 8 performance cores, the ISO in the page cache, another game running): clean install 58-69 s
 (disc import a few seconds, XenonRecomp 4 s, compile of 170 files ~50 s, link 4 s). The program's `__text` is the
 size of build/kit's and has the same symbols. `scripts/macos/check_app.py` on the installed app: PASS (minos 15.0,
-only @rpath and system libraries, codesign strict, no import newer than 15.0). The game itself was not started by
-this test.
+only @rpath and system libraries, codesign strict, no import newer than 15.0). The game itself was first started
+from a kit install for 0.1.0 (section 10).
 
 **Traps found:**
 - Apple's clang passes `-O3` on to the linker: a link without it laid the code out differently and 63 KB larger.
@@ -245,7 +248,8 @@ traced to its consumer and tried in the dev build on 2026-11-26 (MacBook Pro M1 
 1280x720 points). Each run sets one row by its environment variable in a throwaway HOME; evidence is the presented
 frame (`NFSMW_CHECK_PRESENT_SEC`: after post-processing, unlike `NFSMW_DUMP_FRAMES`), log lines and measurements.
 Menu screen: the main menu (static from ~46 s). 3D scene: the user's Hogwarts save, Gryffindor common room (static
-camera from ~85 s). Evidence (scaled PNGs, logs) in `/private/tmp/claude-501/-Users-ok--claude-spares-spare-nrT0Wy/89cdb026-08a3-4ce3-91fb-f6102d590b7d/scratchpad/overlay-audit/` (`ev/`, `runs/<run>/stdout.log`).
+camera from ~85 s). Evidence (scaled PNGs and the logs of
+each run, named A00-D03 below) stayed in the session's scratch folder: it shows the game, so it is not committed.
 
 **Found first:** the help under the rows printed only the Controls page's descriptions, so no other row explained
 itself. It now shows every row's description (up to three lines) above the state line (ENV, restart, HDR in use).
@@ -355,9 +359,42 @@ the declaration.
 After (same save and frames): black frame row 0 / column 0 0.0; loading picture row 0 140.3, row 1 141.1, column 0
 116.2, column 1 116.7, at 3x; at 2x row 0 140.4 against row 1 141.2, black frames 0.0.
 
-## 10. Next
+## 10. Release 0.1.0 (prepared 2026-11-26)
 
-1. Build and boot with `NFSMW_GAME_DIR=$PWD/game-hp5/files`; fix boot blockers one log line at a time
-   (`NFSMW_STUB_CONTINUE=1` to go past unimplemented imports).
-2. Find `GetExitCodeThread` and the D3D hang check by their fingerprints first (section 2): both broke boots in ProStreet
-   and Undercover.
+Made as the series' releases are (the porting docs' release checklist), with the SpeedBreaker approach fitted to the
+series' layout:
+
+- **Version:** `VERSION` (0.1.0) is read by `CMakeLists.txt`, `tools/make_dmg.sh` and the kit; CHANGELOG v0.1.0 is the
+  in-game "What's new" note.
+- **Program and icon:** the Mac program is `Contents/MacOS/hpootp`. SpeedBreaker's icon is gone: the installer makes the
+  icon from the title image in the player's own `default.xex` (section 5); the DMG test fails on any `.icns`.
+- **Names:** crash, hang and bug reports, the `[build]` log line and `settings.toml` name the game, "(SpeedBreaker
+  runtime)"; About keeps SpeedBreaker's copyright. Bundle id `io.github.sanyokkua.hp5ootp`, category adventure games.
+- **Removed:** `CMakePresets.json` (Windows), `scripts/bench.sh` (NFS race), `test_suspend.sh` (iOS),
+  `verify_settings.py` (NFS race phases), `survey/region_map.py` (MW PAL), SpeedBreaker's `make_icon.py`/`AppIcon.png`.
+  The runtime's Windows and iOS platform layers stay as SpeedBreaker has them (not built here).
+- **Licences:** NOTICE, THIRD_PARTY_NOTICES.md and `LICENSES/` for everything vendored or shipped (NFSU2Deadware's MIT
+  and extract-xiso's licence added); provenance in `docs/upstream-patches/README.md`. The LGPL parts (FFmpeg-XMA,
+  libmspack) ship as libraries linked on the player's Mac, and `tools/make_source_archive.sh` (run by make_dmg) writes
+  `Harry-Potter-Order-of-the-Phoenix-<version>-third-party-source.tar.xz` to publish next to the DMG, as the
+  SpeedBreaker releases do.
+- **Checks:** `tools/smoke.sh` (new: 60 s, START, F1, three presented frames, the last not black), ctest,
+  `tests/dmg_no_game_code.sh`, `tools/publish_check.sh`, a headless clean install from the mounted DMG in a throwaway HOME
+  (`HP5_NO_UI=1 HP5_IMPORT_ISO=... HP5_INSTALL_DIR=...`), `scripts/macos/check_app.py` on the installed app, then the
+  installed app started from its player folder with a Continue save (results below).
+- **Screenshots** (`docs/screenshots/`): presented frames (`NFSMW_CHECK_PRESENT_SEC`) of scripted dev runs at the default
+  settings in throwaway HOMEs (2560x1440, the 28-px side bars cropped, 1600 wide, `cwebp -q 82`).
+- `swapchain_use_test` is a timing stress test: it can fail under `ctest -j6` or more and passes alone and at `-j3`.
+
+RESULTS_PLACEHOLDER
+
+## 11. Open
+
+- The later chapters (lessons, Dumbledore's Army, the Ministry) are not played yet.
+- At 60 fps: lip sync, duels, Havok-heavy scenes and camera smoothness unchecked (section 6).
+- Vibration: passed on to the controller, but no tested scene asked for it.
+- The front buffer is 1280x736 and is shown whole (2504x1440 in a 2560x1440 window: 28-px bars at the sides). Check what
+  the console's scaler shows (720 rows cropped or scaled) before calling it right.
+- Check for Updates stays hidden (`SB_HAS_RELEASES 0`) until the GitHub repository exists.
+- Backport candidates for the NFS Xbox 360 ports: XenonRecomp 0012-0014, the drawn-clear propagation (section 4), the
+  write watch's neighbouring pages (section 8), the edge snap (section 9).

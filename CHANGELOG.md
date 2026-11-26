@@ -12,7 +12,7 @@ saving and Continue.
 
 - The game's own 30 fps, or 60 fps in levels and cutscenes (Settings > Display > Gameplay Frame Rate); the game moves at
   the same speed either way.
-- Up to 4x the Xbox 360's resolution, anti-aliasing, upscaling (FSR 1), sharpening, anisotropic filtering, HDR on Macs
+- Up to 3x the Xbox 360's resolution (2160p), anti-aliasing, upscaling (FSR 1), sharpening, anisotropic filtering, HDR on Macs
   with an HDR screen, a brightness setting and the console's display gamma.
 - A settings menu over the game: Back + Start on a controller, F1 or Cmd+, on the keyboard. Every row says what it
   changes; all apply at once.

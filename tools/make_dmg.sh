@@ -3,7 +3,8 @@
 # compiled objects, the app's libraries for macOS 15+). No game code and no game data: the installer recompiles and
 # builds the game on the player's Mac from their own disc image. Checked by tests/dmg_no_game_code.sh before it is
 # called done.
-#   tools/make_dmg.sh      -> build/dmg/Harry-Potter-Order-of-the-Phoenix-<version>.dmg (+ .sha256)
+#   tools/make_dmg.sh      -> build/dmg/Harry-Potter-Order-of-the-Phoenix-<version>.dmg (+ .sha256), and the LGPL
+#                             source archive <same>-third-party-source.tar.xz (tools/make_source_archive.sh)
 # Needs: scripts/macos/build_deps.sh build/deps (the app's libraries and FFmpeg-XMA for macOS 15), Homebrew's cmake,
 # ninja, python3 and molten-vk (make_app.py bundles it), Apple's Command Line Tools, and this Mac's USA disc extracted
 # in game-hp5/files (kit.py records the recompiled code's hashes; tests/dmg_no_game_code.sh checks against it).
@@ -73,3 +74,5 @@ hdiutil create -quiet -volname "$NAME" -srcfolder "$STAGE" -fs HFS+ -format UDZO
 (cd "$OUT" && shasum -a 256 "$(basename "$DMG")" > "$(basename "$DMG").sha256")
 tests/dmg_no_game_code.sh "$DMG"
 echo "dmg: $DMG ($(du -h "$DMG" | cut -f1))"
+# the LGPL source archive published next to it
+tools/make_source_archive.sh

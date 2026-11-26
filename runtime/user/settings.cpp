@@ -136,6 +136,15 @@ namespace settings
         constexpr bool kSmoothMotionHidden = true;
         constexpr bool kCoolerColorsHidden = true;
         constexpr bool kShadowResolutionHidden = true;
+        // Rows checked in this game and taken out (docs/PORTING.md, "Settings
+        // overlay audit"). Aspect Ratio: Fill Screen needs the NFS view hooks
+        // (game/ultrawide.h, stubbed off), so both choices showed the same
+        // 16:9 picture with bars. HDR Format and HDR Paper White: on a Mac,
+        // Auto is Extended Linear (EDR) on an HDR display, and HDR10 only
+        // encodes the same picture another way for macOS to map back into
+        // EDR; Paper White applies to HDR10 alone.
+        constexpr bool kAspectHidden = true;
+        constexpr bool kHdrEncodingHidden = true;
 
         // HDR Output: on a Mac (EDR, or HDR10) and on Linux, SteamOS and
         // Windows (HDR10, where the system is in HDR: the presenter offers
@@ -148,7 +157,7 @@ namespace settings
         constexpr bool kHdrHidden = false;
 #endif
 #if defined(__APPLE__) && !TARGET_OS_IOS
-        constexpr bool kHdrFormatHidden = false;
+        constexpr bool kHdrFormatHidden = kHdrEncodingHidden;
 #else
         constexpr bool kHdrFormatHidden = true;
 #endif
@@ -264,7 +273,7 @@ namespace settings
 
         constexpr Option KeyOption2(Id id, const char* key, const char* label, const char* token)
         {
-            return KeyOption(id, key, label, "A second key for the same control, or none.", token);
+            return KeyOption(id, key, label, "A second key for the same control, or none. Applies immediately.", token);
         }
 
         // A stored or offered value as a key code: kUnknown unless it's a
@@ -282,19 +291,19 @@ namespace settings
             // Video
             { .id = Id::Fullscreen, .category = Category::Display, .type = Type::Bool, .apply = Apply::Live, .hidden = kFullscreenHidden,
               .table = "video", .key = "fullscreen", .label = "Fullscreen",
-              .description = "Fill the screen with a borderless window. Off: a resizable window.",
+              .description = "On: the game fills the whole screen, without a window frame. Off: a window you can resize. The picture keeps its 16:9 shape (black bars on a 16:10 Mac screen). Applies immediately.",
               .env = "NFSMW_FULLSCREEN", .defaultValue = 0 },
             { .id = Id::VSync, .category = Category::Display, .type = Type::Bool, .apply = Apply::Live,
               .table = "video", .key = "vsync", .label = "V-Sync",
-              .description = "Show each frame on a display refresh. Off can tear, but frames appear sooner.",
+              .description = "On: each picture waits for the display's refresh, so it never tears. Off: pictures show at once, a little sooner, but can tear. The game's frame rate and speed stay the same. Applies immediately.",
               .env = "NFSMW_VSYNC", .defaultValue = 1 },
             { .id = Id::FrameRate, .category = Category::Display, .type = Type::Enum, .apply = Apply::Live,
               .table = "video", .key = "frame_rate", .label = "Frame Rate",
-              .description = "Auto: 60, or 30 while the device is hot or can't hold 60. A steady 30 feels smoother than a shaky 60 (the Steam Frame's headset). The game keeps its speed.",
+              .description = "The most frames a second the game gets: 60, or 30 for less heat and power (menus and movies at 30 too). Auto: 60, dropping to 30 while the Mac is hot or can't hold 60. The game keeps its speed. Applies immediately.",
               .env = "NFSMW_FRAME_RATE", .defaultValue = 60, .entries = kFrameRateEntries },
             { .id = Id::GameplayFrameRate, .category = Category::Display, .type = Type::Enum, .apply = Apply::Live,
               .table = "video", .key = "gameplay_frame_rate", .label = "Gameplay Frame Rate",
-              .description = "The game's pictures a second in its levels and in-engine cutscenes. 30: as on the Xbox 360. 60: twice as many, drawn between the same world steps, so the game keeps its speed. Menus and movies run at 60 either way.",
+              .description = "Frames a second where the Xbox 360 drew 30 (levels, in-engine cutscenes, the main menu): 30 as on the console, or 60 for smoother motion (the game keeps its speed). Movies are unchanged. Needs Frame Rate at 60. Applies immediately.",
               .env = "NFSMW_GAMEPLAY_FPS", .defaultValue = kGameplayFrameRateDefault, .entries = kGameplayFrameRateEntries },
             // HFR (game/hfr.h): pictures between the 60 steps. At launch: the
             // game's command buffers are sized for it when its device is made.
@@ -308,26 +317,26 @@ namespace settings
               .env = "NFSMW_SCREEN_RESOLUTION", .defaultValue = 100, .entries = kPresentScaleEntries },
             { .id = Id::AntiAliasing, .category = Category::Graphics, .type = Type::Bool, .apply = Apply::Live,
               .table = "video", .key = "anti_aliasing", .label = "Anti-Aliasing",
-              .description = "Smooth jagged edges (the 360 used 2x MSAA; this is an FXAA-style pass).",
+              .description = "Smooths jagged edges with an FXAA-style pass over the finished picture (menus and movies too). Costs about 1 ms of GPU time a frame. Applies immediately.",
               .env = "NFSMW_AA", .defaultValue = 1 },
             { .id = Id::Scaling, .category = Category::Graphics, .type = Type::Enum, .apply = Apply::Live,
               .table = "video", .key = "scaling", .label = "Upscaling",
               .description = kFsr1Offered
-                  ? "How the game's picture is enlarged to the window. Bicubic is sharp, bilinear softer. FSR 1 (AMD FidelityFX Super Resolution 1) keeps curves, wires and diagonals smooth when the window is much larger than the Internal Resolution (1x on a 1440p or 4K screen), for a little more GPU time."
-                  : "How the game's picture is enlarged to the screen. Bicubic is sharp, bilinear softer.",
+                  ? "How the picture is resized to the window. Bicubic: sharp. Bilinear: softer. FSR 1 (AMD's upscaler): smoother edges, only when the picture is enlarged (Internal Resolution below the window's size), else Bicubic. Applies immediately."
+                  : "How the picture is resized to the screen. Bicubic: sharp. Bilinear: softer. Applies immediately.",
               .env = "NFSMW_SCALING", .defaultValue = double(ScalingMode::Bicubic), .entries = kScalingEntries },
-            { .id = Id::AspectRatio, .category = Category::Display, .type = Type::Enum, .apply = Apply::Live,
+            { .id = Id::AspectRatio, .category = Category::Display, .type = Type::Enum, .apply = Apply::Live, .hidden = kAspectHidden, .forced = kAspectHidden,
               .table = "video", .key = "aspect_ratio", .label = "Aspect Ratio",
               .description = "Fill other screen shapes: a wider view on an ultrawide, a taller one on a Steam Deck or a 4:3 iPad, the HUD at 16:9. Or 16:9 with bars.",
               .env = "NFSMW_ASPECT", .defaultValue = double(AspectMode::Auto), .entries = kAspectEntries },
             // Brightness: a power curve on the game's picture, -5..+5 (video/display_tone.h).
             { .id = Id::Brightness, .category = Category::Display, .type = Type::Int, .apply = Apply::Live,
               .table = "video", .key = "brightness", .label = "Brightness",
-              .description = "Lighter or darker shadows and mid-tones, a gentle step at a time, as a TV's brightness. Black and white stay put. 0 is the original picture.",
+              .description = "Lighter (+) or darker (-) shadows and mid-tones, as a TV's brightness; black and white stay as they are. 0 is the game's own picture. The whole picture, menus and movies too. Applies immediately.",
               .env = "NFSMW_BRIGHTNESS", .defaultValue = 0, .min = -5, .max = 5, .step = 1 },
             { .id = Id::DisplayGamma, .category = Category::Display, .type = Type::Bool, .apply = Apply::Live,
               .table = "video", .key = "xbox_display_gamma", .label = "Xbox 360 Display Gamma",
-              .description = "The gamma ramp the game itself sets for a real Xbox 360's TV output: a little deeper shadows and brighter mid-tones, as on the console. " SB_GAME_GAMMA_OFF,
+              .description = "On: the gamma ramp the game sets for the Xbox 360's TV output, as on the console: slightly deeper shadows (a small change in this game). Off: without it. Applies immediately.",
               .env = "NFSMW_DISPLAY_GAMMA", .defaultValue = 1 },
             { .id = Id::CoolerColors, .category = Category::Display, .type = Type::Bool, .apply = Apply::Live, .hidden = kCoolerColorsHidden,
               .forced = kCoolerColorsHidden,
@@ -336,37 +345,37 @@ namespace settings
               .env = "NFSMW_COOLER_COLORS", .defaultValue = 0 },
             { .id = Id::Hdr, .category = Category::Display, .type = Type::Bool, .apply = Apply::Live, .hidden = kHdrHidden,
               .table = "video", .key = "hdr", .label = "HDR Output",
-              .description = "Brighter highlights on an HDR display (extended dynamic range). The game's own picture, including its front end, follows the highlights; this settings overlay stays at standard brightness. Off: the standard-range picture.",
+              .description = "On an HDR (EDR) display, such as a MacBook Pro's XDR screen: the game's bright parts (lights, sky, glows) shine above normal white; the rest looks as before. This menu stays as it is. Applies immediately.",
               .env = "NFSMW_HDR", .defaultValue = 0 },
-            { .id = Id::HdrFormat, .category = Category::Display, .type = Type::Enum, .apply = Apply::Live, .hidden = kHdrFormatHidden,
+            { .id = Id::HdrFormat, .category = Category::Display, .type = Type::Enum, .apply = Apply::Live, .hidden = kHdrFormatHidden, .forced = kHdrEncodingHidden,
               .table = "video", .key = "hdr_format", .label = "HDR Format",
               .description = "How HDR is sent. Auto: Extended Linear on a display that reports HDR capability, otherwise standard range. HDR10 (PQ) sends the PQ signal and metadata; the display's HDR mode still follows macOS.",
               .env = "NFSMW_HDR_FORMAT", .defaultValue = 0, .entries = kHdrFormatEntries },
             { .id = Id::HdrStrength, .category = Category::Display, .type = Type::Enum, .apply = Apply::Live, .hidden = kHdrHidden,
               .table = "video", .key = "hdr_strength", .label = "HDR Strength",
-              .description = "How far white and highlights go above SDR white: 2x by default, 3x, or 4x. A frame that is mostly white is dimmed toward SDR automatically, so a boot flash or a full-screen logo does not become a 4x flash.",
+              .description = "How bright HDR Output's highlights get: 2x, 3x or 4x normal white (macOS allows less at high screen brightness). A mostly white screen is held back, so it never flashes. Applies immediately.",
               .env = "NFSMW_HDR_STRENGTH", .defaultValue = 2, .entries = kHdrStrengthEntries },
-            { .id = Id::HdrPaperWhite, .category = Category::Display, .type = Type::Enum, .apply = Apply::Live, .hidden = kHdrHidden,
+            { .id = Id::HdrPaperWhite, .category = Category::Display, .type = Type::Enum, .apply = Apply::Live, .hidden = kHdrHidden || kHdrEncodingHidden, .forced = kHdrEncodingHidden,
               .table = "video", .key = "hdr_paper_white", .label = "HDR Paper White",
               .description = "How bright the game's ordinary white is in HDR10, in nits; highlights go HDR Strength times above it. Auto matches the system: 400 on SteamOS and the Steam Deck, 200 on Windows and Linux, 100 on a Mac. Raise it if HDR looks dimmer than the game in SDR.",
               .env = "NFSMW_HDR_PAPER_WHITE", .defaultValue = 0, .entries = kHdrPaperWhiteEntries },
             { .id = Id::Sharpening, .category = Category::Graphics, .type = Type::Float, .apply = Apply::Live,
               .table = "video", .key = "sharpening", .label = "Sharpening",
               .description = kFsr1Offered
-                  ? "Extra sharpness for bicubic and FSR 1 upscaling (for FSR 1, the share of its sharpening pass's full strength). 0 turns it off."
-                  : "Extra sharpness for bicubic upscaling. 0 turns it off.",
+                  ? "Extra sharpness after Bicubic or FSR 1 resizing (none with Bilinear). Clearest when the picture is enlarged (Internal Resolution 1x). 0 turns it off. Applies immediately."
+                  : "Extra sharpness after Bicubic resizing (none with Bilinear). 0 turns it off. Applies immediately.",
               .env = "NFSMW_SHARPEN", .defaultValue = 0.3, .min = 0, .max = 1, .step = 0.05 },
             { .id = Id::Anisotropy, .category = Category::Graphics, .type = Type::Enum, .apply = Apply::Live,
               .table = "video", .key = "anisotropic_filtering", .label = "Anisotropic Filtering",
-              .description = "Keeps roads and walls sharp at a distance. Auto: 16x on a dedicated GPU or an M-series iPad, 4x on other integrated ones.",
+              .description = "Keeps floors and walls seen at an angle sharp into the distance. Auto: 4x on a Mac's built-in GPU, 16x on a dedicated one. Original: each texture's own setting, as on the Xbox 360. Applies immediately.",
               .env = "NFSMW_ANISOTROPY", .defaultValue = kAnisotropyAuto, .min = 1, .max = 16, .entries = kAnisotropyEntries },
             { .id = Id::Mipmaps, .category = Category::Graphics, .type = Type::Bool, .apply = Apply::Live,
               .table = "video", .key = "mipmaps", .label = "Mipmaps",
-              .description = "Use the game's smaller textures in the distance, so they don't shimmer.",
+              .description = "Uses the game's smaller copies of each texture in the distance, so far floors and walls don't shimmer. Off: sharper but grainy and flickering. Applies immediately.",
               .env = "NFSMW_TEXTURE_MIPS", .defaultValue = 1 },
             { .id = Id::InternalResolution, .category = Category::Graphics, .type = Type::Enum, .apply = Apply::Live,
               .table = "video", .key = "internal_resolution", .label = "Internal Resolution",
-              .description = "Render the 3D scene above the 360's 720p. 1.5x is 1080p, a little over half the pixels of 2x. On a screen of another shape filled by Fill Screen, each step renders that shape: 1x on a Steam Deck is its own 1280x800. " SB_GAME_AUTO_RESOLUTION,
+              .description = "How many pixels the game draws: 1x is the Xbox 360's 720p; more is sharper and costs GPU time. Auto: enough for the window, up to 2x on a Mac's built-in GPU. Applies immediately.",
               .env = "NFSMW_RESOLUTION", .defaultValue = kResolutionAuto, .entries = kResolutionEntries },
             { .id = Id::ShadowResolution, .category = Category::Graphics, .type = Type::Enum, .apply = Apply::Live,
               .hidden = kShadowResolutionHidden, .forced = kShadowResolutionHidden,
@@ -384,28 +393,28 @@ namespace settings
             // Audio
             { .id = Id::MasterVolume, .category = Category::Audio, .type = Type::Int, .apply = Apply::Live,
               .table = "audio", .key = "master_volume", .label = "Master Volume",
-              .description = "The volume of all game audio.",
+              .description = "The volume of all the game's sound (music, speech, effects), before the Mac's own volume. Applies immediately.",
               .env = "NFSMW_VOLUME", .defaultValue = 100, .min = 0, .max = 100, .step = 5, .unit = "%" },
             { .id = Id::Mute, .category = Category::Audio, .type = Type::Bool, .apply = Apply::Live,
               .table = "audio", .key = "mute", .label = "Mute",
-              .description = "Silence all game audio.",
+              .description = "Silences all the game's sound. Applies immediately.",
               .env = "NFSMW_MUTE", .defaultValue = 0 },
             { .id = Id::MuteInBackground, .category = Category::Audio, .type = Type::Bool, .apply = Apply::Live,
               .table = "audio", .key = "mute_in_background", .label = "Mute in Background",
-              .description = "Silence the game while its window isn't focused.",
+              .description = "Silences the game while another app is in front. Applies immediately.",
               .env = "NFSMW_MUTE_UNFOCUSED", .defaultValue = 0 },
             // Input
             { .id = Id::StickDeadzone, .category = Category::Input, .type = Type::Float, .apply = Apply::Live,
               .table = "input", .key = "stick_deadzone", .label = "Stick Deadzone",
-              .description = "How far a stick moves before the game sees it. Raise it if the car steers by itself.",
+              .description = "How far a controller stick must move before the game sees it. Raise it if the game moves or turns by itself with the sticks at rest. Applies immediately.",
               .env = "NFSMW_DEADZONE", .defaultValue = 0.08, .min = 0, .max = 0.9, .step = 0.01, .unit = "%" },
             { .id = Id::TriggerDeadzone, .category = Category::Input, .type = Type::Float, .apply = Apply::Live,
               .table = "input", .key = "trigger_deadzone", .label = "Trigger Deadzone",
-              .description = "How far a trigger is pressed before it counts.",
+              .description = "How far a controller trigger must be pressed before the game sees it. Applies immediately.",
               .env = "NFSMW_TRIGGER_DEADZONE", .defaultValue = 0.02, .min = 0, .max = 0.9, .step = 0.01, .unit = "%" },
             { .id = Id::Vibration, .category = Category::Input, .type = Type::Bool, .apply = Apply::Live,
               .table = "input", .key = "vibration", .label = "Vibration",
-              .description = "Controller rumble, and the knocks a steering wheel's force feedback passes on (Settings > Wheel).",
+              .description = "Controller rumble when the game asks for it. Applies immediately.",
               .env = "NFSMW_VIBRATION", .defaultValue = 1 },
             // Wheel (Settings > Wheel; hid/wheel_map.h and hid/wheel.cpp
             // read them). The page shows only while a wheel is connected.
@@ -471,62 +480,62 @@ namespace settings
             // Controls (Settings > Controls; hid/key_map.h reads them). The
             // defaults are v0.1.4's keys: the arrows steer as well as A
             // and D, and are the D-pad; O/L/K/; are the right stick.
-            KeyOption(Id::KeyRightTrigger, "right_trigger", "Right Trigger", "Gas in the game's default layout.", "w"),
+            KeyOption(Id::KeyRightTrigger, "right_trigger", "Right Trigger", "The key that pulls the controller's right trigger (RT). Applies immediately.", "w"),
             KeyOption2(Id::KeyRightTrigger2, "right_trigger_2", "Right Trigger", "none"),
-            KeyOption(Id::KeyLeftTrigger, "left_trigger", "Left Trigger", "Brake and reverse in the game's default layout.", "s"),
+            KeyOption(Id::KeyLeftTrigger, "left_trigger", "Left Trigger", "The key that pulls the controller's left trigger (LT). Applies immediately.", "s"),
             KeyOption2(Id::KeyLeftTrigger2, "left_trigger_2", "Left Trigger", "none"),
-            KeyOption(Id::KeyLeftStickLeft, "left_stick_left", "Left Stick Left", "Steer left.", "a"),
+            KeyOption(Id::KeyLeftStickLeft, "left_stick_left", "Left Stick Left", "The key that pushes the left stick left. Applies immediately.", "a"),
             KeyOption2(Id::KeyLeftStickLeft2, "left_stick_left_2", "Left Stick Left", "left"),
-            KeyOption(Id::KeyLeftStickRight, "left_stick_right", "Left Stick Right", "Steer right.", "d"),
+            KeyOption(Id::KeyLeftStickRight, "left_stick_right", "Left Stick Right", "The key that pushes the left stick right. Applies immediately.", "d"),
             KeyOption2(Id::KeyLeftStickRight2, "left_stick_right_2", "Left Stick Right", "right"),
-            KeyOption(Id::KeyLeftStickUp, "left_stick_up", "Left Stick Up", "The left stick pushed up (menus).", "up"),
+            KeyOption(Id::KeyLeftStickUp, "left_stick_up", "Left Stick Up", "The key that pushes the left stick up. Applies immediately.", "up"),
             KeyOption2(Id::KeyLeftStickUp2, "left_stick_up_2", "Left Stick Up", "none"),
-            KeyOption(Id::KeyLeftStickDown, "left_stick_down", "Left Stick Down", "The left stick pulled down.", "down"),
+            KeyOption(Id::KeyLeftStickDown, "left_stick_down", "Left Stick Down", "The key that pulls the left stick down. Applies immediately.", "down"),
             KeyOption2(Id::KeyLeftStickDown2, "left_stick_down_2", "Left Stick Down", "none"),
-            KeyOption(Id::KeyA, "a", "A", "The A button.", "space"),
+            KeyOption(Id::KeyA, "a", "A", "The key for the A button. Applies immediately.", "space"),
             KeyOption2(Id::KeyA2, "a_2", "A", "none"),
-            KeyOption(Id::KeyB, "b", "B", "The B button.", "backspace"),
+            KeyOption(Id::KeyB, "b", "B", "The key for the B button. Applies immediately.", "backspace"),
             KeyOption2(Id::KeyB2, "b_2", "B", "none"),
-            KeyOption(Id::KeyX, "x", "X", "The X button.", "left_shift"),
+            KeyOption(Id::KeyX, "x", "X", "The key for the X button. Applies immediately.", "left_shift"),
             KeyOption2(Id::KeyX2, "x_2", "X", "none"),
-            KeyOption(Id::KeyY, "y", "Y", "The Y button.", "left_ctrl"),
+            KeyOption(Id::KeyY, "y", "Y", "The key for the Y button. Applies immediately.", "left_ctrl"),
             KeyOption2(Id::KeyY2, "y_2", "Y", "none"),
-            KeyOption(Id::KeyLB, "lb", "LB", "The left shoulder button.", "q"),
+            KeyOption(Id::KeyLB, "lb", "LB", "The key for the left bumper (LB). Applies immediately.", "q"),
             KeyOption2(Id::KeyLB2, "lb_2", "LB", "none"),
-            KeyOption(Id::KeyRB, "rb", "RB", "The right shoulder button.", "e"),
+            KeyOption(Id::KeyRB, "rb", "RB", "The key for the right bumper (RB). Applies immediately.", "e"),
             KeyOption2(Id::KeyRB2, "rb_2", "RB", "none"),
-            KeyOption(Id::KeyDpadUp, "dpad_up", "D-pad Up", "The D-pad, up.", "up"),
+            KeyOption(Id::KeyDpadUp, "dpad_up", "D-pad Up", "The key for the D-pad's up. Applies immediately.", "up"),
             KeyOption2(Id::KeyDpadUp2, "dpad_up_2", "D-pad Up", "none"),
-            KeyOption(Id::KeyDpadDown, "dpad_down", "D-pad Down", "The D-pad, down.", "down"),
+            KeyOption(Id::KeyDpadDown, "dpad_down", "D-pad Down", "The key for the D-pad's down. Applies immediately.", "down"),
             KeyOption2(Id::KeyDpadDown2, "dpad_down_2", "D-pad Down", "none"),
-            KeyOption(Id::KeyDpadLeft, "dpad_left", "D-pad Left", "The D-pad, left.", "left"),
+            KeyOption(Id::KeyDpadLeft, "dpad_left", "D-pad Left", "The key for the D-pad's left. Applies immediately.", "left"),
             KeyOption2(Id::KeyDpadLeft2, "dpad_left_2", "D-pad Left", "none"),
-            KeyOption(Id::KeyDpadRight, "dpad_right", "D-pad Right", "The D-pad, right.", "right"),
+            KeyOption(Id::KeyDpadRight, "dpad_right", "D-pad Right", "The key for the D-pad's right. Applies immediately.", "right"),
             KeyOption2(Id::KeyDpadRight2, "dpad_right_2", "D-pad Right", "none"),
-            KeyOption(Id::KeyStart, "start", "Start", "Start: pause.", "return"),
+            KeyOption(Id::KeyStart, "start", "Start", "The key for the Start button. Applies immediately.", "return"),
             KeyOption2(Id::KeyStart2, "start_2", "Start", "none"),
-            KeyOption(Id::KeyBack, "back", "Back", "Back.", "escape"),
+            KeyOption(Id::KeyBack, "back", "Back", "The key for the Back button. Applies immediately.", "escape"),
             KeyOption2(Id::KeyBack2, "back_2", "Back", "none"),
-            KeyOption(Id::KeyRightStickUp, "right_stick_up", "Right Stick Up", "The right stick pushed up.", "o"),
+            KeyOption(Id::KeyRightStickUp, "right_stick_up", "Right Stick Up", "The key that pushes the right stick up. Applies immediately.", "o"),
             KeyOption2(Id::KeyRightStickUp2, "right_stick_up_2", "Right Stick Up", "none"),
-            KeyOption(Id::KeyRightStickDown, "right_stick_down", "Right Stick Down", "The right stick pulled down.", "l"),
+            KeyOption(Id::KeyRightStickDown, "right_stick_down", "Right Stick Down", "The key that pulls the right stick down. Applies immediately.", "l"),
             KeyOption2(Id::KeyRightStickDown2, "right_stick_down_2", "Right Stick Down", "none"),
-            KeyOption(Id::KeyRightStickLeft, "right_stick_left", "Right Stick Left", "The right stick pushed left.", "k"),
+            KeyOption(Id::KeyRightStickLeft, "right_stick_left", "Right Stick Left", "The key that pushes the right stick left. Applies immediately.", "k"),
             KeyOption2(Id::KeyRightStickLeft2, "right_stick_left_2", "Right Stick Left", "none"),
-            KeyOption(Id::KeyRightStickRight, "right_stick_right", "Right Stick Right", "The right stick pushed right.", "semicolon"),
+            KeyOption(Id::KeyRightStickRight, "right_stick_right", "Right Stick Right", "The key that pushes the right stick right. Applies immediately.", "semicolon"),
             KeyOption2(Id::KeyRightStickRight2, "right_stick_right_2", "Right Stick Right", "none"),
-            KeyOption(Id::KeyLeftStickClick, "left_stick_click", "Left Stick Click", "Pressing the left stick in.", "z"),
+            KeyOption(Id::KeyLeftStickClick, "left_stick_click", "Left Stick Click", "The key that presses the left stick in (LS). Applies immediately.", "z"),
             KeyOption2(Id::KeyLeftStickClick2, "left_stick_click_2", "Left Stick Click", "none"),
-            KeyOption(Id::KeyRightStickClick, "right_stick_click", "Right Stick Click", "Pressing the right stick in.", "c"),
+            KeyOption(Id::KeyRightStickClick, "right_stick_click", "Right Stick Click", "The key that presses the right stick in (RS). Applies immediately.", "c"),
             KeyOption2(Id::KeyRightStickClick2, "right_stick_click_2", "Right Stick Click", "none"),
             // Advanced
             { .id = Id::AsyncShaders, .category = Category::Advanced, .type = Type::Bool, .apply = Apply::Live,
               .table = "advanced", .key = "async_shaders", .label = "Asynchronous Shaders",
-              .description = "Skip an object for a frame or two while its shader compiles, instead of stuttering.",
+              .description = "While a new shader is being prepared, skip that object for a frame or two instead of pausing the game (a stutter). Applies immediately.",
               .env = "NFSMW_ASYNC_PIPELINES", .defaultValue = 1 },
             { .id = Id::PerformanceOverlay, .category = Category::Advanced, .type = Type::Bool, .apply = Apply::Live,
               .table = "advanced", .key = "performance_overlay", .label = "Performance Overlay",
-              .description = "Show the frame rate and frame time in a corner of the screen.",
+              .description = "Frames a second, frame time, CPU and GPU time in the top-left corner. Applies immediately.",
               .env = "NFSMW_PERF_OVERLAY", .defaultValue = 0 },
             // Game
             { .id = Id::GameLanguage, .category = Category::Game, .type = Type::Enum, .apply = Apply::Restart, .hidden = kLanguageHidden,

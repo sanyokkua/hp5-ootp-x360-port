@@ -6234,9 +6234,10 @@ void main()
         uint32_t ew = uint32_t(extent >> 32), eh = uint32_t(extent);
         if (!s_window || ew == 0 || eh == 0)
             return;
-        // As the presenter fits a new frame, without asking for the hooks:
-        // the internal resolution doesn't change when they first run.
-        const bool fillMode = settings::GetInt(settings::Id::AspectRatio) == int32_t(settings::AspectMode::Auto);
+        // As the presenter fits a new frame. Without the view hooks (Harry
+        // Potter: game/ultrawide.h is stubbed off) the picture is 16:9 with
+        // bars, so Auto and the labels size for that, not the whole window.
+        const bool fillMode = settings::GetInt(settings::Id::AspectRatio) == int32_t(settings::AspectMode::Auto) && game::HooksActive();
         const PictureFit fit = FitPicture(ew, eh, 1280.0f, 720.0f, fillMode, fillMode);
         width = uint32_t(fit.width);
         height = uint32_t(fit.height);

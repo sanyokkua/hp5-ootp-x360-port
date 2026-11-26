@@ -97,7 +97,7 @@ namespace ui
         bool PageShown(Category c)
         {
             if (c == Category::Wheel)
-                return hid::wheel::Found();
+                return false;  // Harry Potter: a steering wheel's page (NFS) has nothing to set here
             if (c == Category::Game)  // its one row, Language, isn't shown on iPhone and iPad
                 return !settings::Info(Id::GameLanguage).hidden;
 #if defined(__APPLE__) && TARGET_OS_IOS
@@ -795,6 +795,9 @@ namespace ui
                     also.empty() ? "" : "  Also: ", also.c_str(), also.empty() ? "" : ".");
                 return;
             }
+            // What the row changes and when (the table's description), then
+            // a line on its state this run.
+            ImGui::TextWrapped("%s", o.description);
             if (o.id == Id::Fullscreen && video::FullscreenLocked())
             {
                 ImGui::TextDisabled("Always on in Game Mode: Steam sets the resolution (Properties > Game Resolution).");
@@ -977,7 +980,9 @@ namespace ui
                 if (focusFirst)
                     s_focusFirstRow = false;
 
-                float footer = ImGui::GetTextLineHeightWithSpacing() * 3.0f + ImGui::GetFrameHeightWithSpacing() + ImGui::GetStyle().ItemSpacing.y * 3;
+                // The help under the rows: up to three lines of description
+                // and one of state (HelpLine).
+                float footer = ImGui::GetTextLineHeightWithSpacing() * 4.0f + ImGui::GetFrameHeightWithSpacing() + ImGui::GetStyle().ItemSpacing.y * 3;
                 // A row's highlight reaches half an item spacing past the
                 // row (Selectable pads itself to meet its neighbours), and
                 // its focus outline a pixel or so further: so past the first
@@ -1049,7 +1054,7 @@ namespace ui
                         // legal notices (NOTICE, THIRD_PARTY_NOTICES.md).
                         ImGui::TextWrapped("Copyright (C) 2026 project(u) and SpeedBreaker contributors. Free software under the "
                                            "GPL-3.0-or-later, with no warranty; third-party licenses come with the game. Not affiliated "
-                                           "with Electronic Arts or Valve.");
+                                           "with Warner Bros., Electronic Arts or Microsoft.");
                         ImGui::PopStyleColor();
                         ImGui::PopTextWrapPos();
                         ImGui::Unindent(LabelInset());

@@ -90,11 +90,37 @@ int main(int argc, char** argv)
     const settings::Option& shadows = settings::Info(Id::ShadowResolution);
     CHECK(cooler.hidden == kCarbon && cooler.forced == kCarbon, "Cooler Colors: hidden %d, forced %d", cooler.hidden, cooler.forced);
     CHECK(shadows.hidden == kCarbon && shadows.forced == kCarbon, "Shadow Resolution: hidden %d, forced %d", shadows.hidden, shadows.forced);
-    // Only those two are forced (the other hidden rows, the window's size and
-    // the wheel's calibration, are this build's own state).
+    // Harry Potter's settings audit (docs/PORTING.md) took out three more:
+    // Aspect Ratio (no view hooks: both choices showed 16:9 with bars), HDR
+    // Format and HDR Paper White (a Mac uses Extended Linear). Only these are
+    // forced (the other hidden rows, the window's size and the wheel's
+    // calibration, are this build's own state).
+    auto offeredOut = [](Id id) {
+        return id == Id::CoolerColors || id == Id::ShadowResolution || id == Id::AspectRatio || id == Id::HdrFormat ||
+            id == Id::HdrPaperWhite;
+    };
     for (const settings::Option& o : settings::Options())
-        if (o.id != Id::CoolerColors && o.id != Id::ShadowResolution)
+    {
+        if (offeredOut(o.id))
+            CHECK(o.hidden && o.forced, "%s.%s: hidden %d, forced %d", o.table, o.key, o.hidden, o.forced);
+        else
             CHECK(!o.forced, "%s.%s forced", o.table, o.key);
+    }
+    // Every row the menu shows says what it changes and when: its
+    // description ends with when it applies, and none keeps NFS wording.
+    for (const settings::Option& o : settings::Options())
+    {
+        if (o.hidden || o.category == settings::Category::Wheel)
+            continue;
+        const std::string_view d = o.description;
+        const std::string_view when = o.apply == settings::Apply::Live ? "Applies immediately." : "Applies after restarting the game.";
+        CHECK(d.size() >= when.size() && d.substr(d.size() - when.size()) == when, "%s.%s: \"%s\" doesn't end with \"%s\"",
+            o.table, o.key, o.description, std::string(when).c_str());
+        for (std::string_view nfs : { " car", "steer", "Gas ", "race", "road", "Valve", "Steam" })
+            CHECK(d.find(nfs) == std::string_view::npos, "%s.%s: NFS wording \"%s\" in \"%s\"", o.table, o.key,
+                std::string(nfs).c_str(), o.description);
+    }
+    CHECK(settings::GetInt(Id::AspectRatio) == int32_t(settings::AspectMode::Auto), "Aspect Ratio runs at its default");
     CHECK(settings::DefaultValue(Id::CoolerColors) == 0, "Cooler Colors' default is Off");
     CHECK(settings::DefaultValue(Id::ShadowResolution) == settings::kShadowResolutionDefault, "Shadow Resolution's default is 1x");
 
@@ -155,6 +181,8 @@ int main(int argc, char** argv)
             "renderer.cpp: the shadow map stays at 1x");
         CHECK(!Has(renderer, "ApplyShadowResolution"), "renderer.cpp: no live Shadow Resolution change");
         CHECK(Has(presenter, "const bool coolerColors = false;"), "presenter.cpp: the tone keeps Cooler Colors off");
+        CHECK(Has(presenter, "== int32_t(settings::AspectMode::Auto) && game::HooksActive();\n        const PictureFit fit = FitPicture(ew, eh,"),
+            "presenter.cpp: FrameRegion sizes Auto for the 16:9 picture without the view hooks");
         CHECK(Has(info, "if (o.forced)") && Has(info, "not offered in this build"), "system_info.cpp: the dump names forced options");
     }
     else

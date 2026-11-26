@@ -211,7 +211,7 @@ namespace
     // stick) held over [time, time + duration).
     // `steps`: time and duration in world steps (the stepper's count, which
     // restarts at each load) instead of seconds: "w6668~w7148:RT".
-    struct ScriptTap { double time; uint16_t buttons; int16_t lx, ly; double duration = 0.15; uint8_t lt = 0, rt = 0; bool steps = false; };
+    struct ScriptTap { double time; uint16_t buttons; int16_t lx, ly; double duration = 0.15; uint8_t lt = 0, rt = 0; bool steps = false; int16_t rx = 0, ry = 0; };
     std::vector<ScriptTap> s_script;
     // Guest ns at launch: the script and the virtual pad run on guest time,
     // so a press due while the game is suspended comes after it instead of
@@ -312,6 +312,10 @@ namespace
             else if (name == "LR") proto.lx = 32767;
             else if (name == "LU") proto.ly = 32767;
             else if (name == "LD") proto.ly = -32767;
+            else if (name == "RL") proto.rx = -32767;  // right stick (camera)
+            else if (name == "RR") proto.rx = 32767;
+            else if (name == "RU") proto.ry = 32767;
+            else if (name == "RD") proto.ry = -32767;
             else if (proto.buttons == 0)
             {
                 fprintf(stderr, "[input] script: unknown button in \"%s\"\n", item.c_str());
@@ -375,6 +379,8 @@ namespace
                 p.rightTrigger = std::max(p.rightTrigger, tap.rt);
                 if (tap.lx) p.lx = tap.lx;
                 if (tap.ly) p.ly = tap.ly;
+                if (tap.rx) p.rx = tap.rx;
+                if (tap.ry) p.ry = tap.ry;
             }
     }
 

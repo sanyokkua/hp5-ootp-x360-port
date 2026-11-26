@@ -3,12 +3,14 @@
 #
 #   scripts/setup_tools.sh
 #
-# - XenonRecomp at a pinned upstream commit + patches/xenonrecomp/*.patch
-#   (branch "nfsmw"), built with Clang.
-# - extract-xiso (to unpack the disc image).
+# - XenonRecomp: thirdparty/XenonRecomp (vendored: hedge-dev's XenonRecomp at
+#   the commit below with patches/xenonrecomp/*.patch applied, its submodules'
+#   sources without their tests and docs), copied to tools/XenonRecomp and
+#   built with Clang. Nothing is cloned.
+# - extract-xiso (to unpack the disc image): thirdparty/extract-xiso, vendored.
 # - Xenia's PPC instruction tests for the instructions we added.
 #
-# Needs: git, cmake, ninja, clang 18+ (Homebrew LLVM on macOS, the system
+# Needs: cmake, ninja, clang 18+ (Homebrew LLVM on macOS, the system
 # clang elsewhere; override with LLVM=<bin dir>), lld, make, curl; gh for the
 # instruction tests (skipped without it, or when it isn't logged in).
 set -euo pipefail
@@ -23,18 +25,12 @@ XENONRECOMP_BASE=ddd128bcca99fe8bfbb99bea583c972351fa6ace   # hedge-dev/XenonRec
 
 mkdir -p "$TOOLS"
 
+# A checkout made by an earlier version of this script (a git clone on the
+# "nfsmw" branch) is used as it is.
 if [ ! -d "$TOOLS/XenonRecomp" ]; then
-  git clone --recursive https://github.com/hedge-dev/XenonRecomp.git "$TOOLS/XenonRecomp"
+  cp -R "$ROOT/thirdparty/XenonRecomp" "$TOOLS/XenonRecomp"
 fi
 cd "$TOOLS/XenonRecomp"
-if ! git rev-parse -q --verify nfsmw >/dev/null; then
-  git checkout -q -b nfsmw "$XENONRECOMP_BASE"
-  git submodule update --init --recursive
-  # The patches carry their own authors; the committer needs any name (a fresh
-  # machine or a CI runner has none configured).
-  git -c user.name="SpeedBreaker setup" -c user.email=setup@speedbreaker.invalid \
-    am -q "$ROOT"/patches/xenonrecomp/*.patch
-fi
 # The bundled fmt predates libc++ dropping transitive <cstdlib>.
 cmake -Wno-deprecated -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
   -DCMAKE_C_COMPILER="$LLVM/clang" -DCMAKE_CXX_COMPILER="$LLVM/clang++" \
@@ -42,8 +38,7 @@ cmake -Wno-deprecated -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
 ninja -C build XenonRecomp XenonAnalyse
 
 if [ ! -x "$TOOLS/extract-xiso/build/extract-xiso" ]; then
-  [ -d "$TOOLS/extract-xiso" ] || git clone -q --depth 1 https://github.com/XboxDev/extract-xiso.git "$TOOLS/extract-xiso"
-  cmake -Wno-deprecated -S "$TOOLS/extract-xiso" -B "$TOOLS/extract-xiso/build" -G Ninja -DCMAKE_BUILD_TYPE=Release > /dev/null
+  cmake -Wno-deprecated -S "$ROOT/thirdparty/extract-xiso" -B "$TOOLS/extract-xiso/build" -G Ninja -DCMAKE_BUILD_TYPE=Release > /dev/null
   ninja -C "$TOOLS/extract-xiso/build"
 fi
 
@@ -102,4 +97,4 @@ for t in ${missing[@]+"${missing[@]}"}; do
   fi
 done
 
-echo "tools ready: $(git -C "$TOOLS/XenonRecomp" log --oneline -1)"
+echo "tools ready: tools/XenonRecomp (from thirdparty/XenonRecomp, $XENONRECOMP_BASE + patches/xenonrecomp)"

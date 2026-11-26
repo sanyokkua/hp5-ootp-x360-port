@@ -329,7 +329,33 @@ vertex races in 4 frames (414 at 60) and no glitch: at 30 the GPU is done long b
 neighbouring memory. The bug is older than the 60 fps option (every SpeedBreaker port on Apple has 16 KB pages); 60 fps
 made the window ~100 times more likely.
 
-## 9. Next
+## 9. Renderer: a line along the top and left at 2x/3x (half-pixel edges)
+
+Symptom: a 1-pixel light line along the top and left edges of black screens (the fade before a load or the pause
+menu) at internal resolution 3x; at 1x none.
+
+Cause: the game draws its full-screen passes (composite, bloom, fades) as quads from Direct3D 9 x/y 0 to the target's
+size, with D3D 9 pixel centres (`PA_SU_VTX_CNTL` pix_center 0; the renderer adds 0.5 to every position). On the
+console's 1x rasteriser column 0's centre lies on the quad's left edge and is drawn. At a scale s the host pixels of
+column 0 whose centres lie left of the guest centre fall outside: one host column at 3x, two host rows at 3.346 (Fill
+Screen's taller y scale). Those pixels kept what was there before, so every pass left the same stale strip, and the
+1x copy of the front buffer showed it too (black frame: row 0 mean 89.9 of 255, row 1 13.4, column 0 40.9; the
+loading picture: row 0 74.5 against row 1 130.8). Not the presenter: the line is already in the guest front buffer
+(`NFSMW_DUMP_FRAMES`). The draw log (now with the viewport, pixel centres and, with `NFSMW_DRAW_LOG_VERTICES=1`, the
+first vertex words) shows the final pass at clip -1..1 through a 640/640, -368/368 viewport: D3D 0..1280 x 0..736.
+
+Fix (`gpu/edge_snap.h`, the vertex shader epilogue): at a scale above 1 with D3D 9 centres, a screen-space vertex
+(w = 1) lying on the target's left or top edge (D3D 0, within 1/16 pixel) moves onto the edge (D3D -0.5), as the 1x
+rasteriser covers that column and row. A quad that already starts at -0.5, 3D vertices and 1x are unchanged; the
+interior's sampling moves by at most half a guest pixel at the very edge. `NFSMW_EDGE_SNAP=0` turns it off. Trap hit on
+the way: a `vec2` after `uint constRing` in the push constants is aligned to 8 bytes (offset 120), not 116 as in the C++
+struct; the first build read garbage and the line stayed. `tests/edge_snap_test.cpp` checks the coverage at 1.5x-4x and
+the declaration.
+
+After (same save and frames): black frame row 0 / column 0 0.0; loading picture row 0 140.3, row 1 141.1, column 0
+116.2, column 1 116.7, at 3x; at 2x row 0 140.4 against row 1 141.2, black frames 0.0.
+
+## 10. Next
 
 1. Build and boot with `NFSMW_GAME_DIR=$PWD/game-hp5/files`; fix boot blockers one log line at a time
    (`NFSMW_STUB_CONTINUE=1` to go past unimplemented imports).

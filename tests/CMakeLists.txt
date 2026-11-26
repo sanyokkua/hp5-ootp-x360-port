@@ -74,6 +74,10 @@ sb_test(player_slots_test ARGS ${RT}/hid/input.cpp)
 # screen's backdrop and what fills the screen round them (gpu/edge_bars.h,
 # header only).
 sb_test(edge_bars_test)
+# Full-screen quads from Direct3D 9 x/y 0 cover the first host column and row
+# at scaled resolutions (gpu/edge_snap.h, header only; OotP's line along the
+# top and left of black screens); the shader and renderer are read.
+sb_test(edge_snap_test ARGS ${RT}/gpu/shader_translator.cpp ${RT}/gpu/renderer.cpp)
 # GitHub #19's menu borders (gpu/edge_bars.h, header only): the Showcase's
 # vignette stretched to the screen's edges, the Blacklist bio's black panel
 # filled all round, at every screen shape; renderer.cpp is read to check it

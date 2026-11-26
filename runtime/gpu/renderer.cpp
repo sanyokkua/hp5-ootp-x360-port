@@ -11,6 +11,7 @@
 #include "block_ranges.h"
 #include "covers.h"
 #include "edge_bars.h"
+#include "edge_snap.h"
 #include "memory_plan.h"
 #include "pipeline_cache_header.h"
 #include "shader_translator.h"
@@ -2043,8 +2044,9 @@ namespace gpu::renderer
             float posScale[4];
             uint32_t vfRedirect[4][4];  // guest start, size, ring offset, 0 (vertex data snapshots)
             uint32_t constRing;         // the constants' ring offset, for relative reads (constRel)
+            float edgeSnap[2];          // gpu/edge_snap.h: half a guest pixel in NDC per axis, 0 = off
         };
-        static_assert(sizeof(DrawConstants) == 116);
+        static_assert(sizeof(DrawConstants) == 124);
 
         struct TextureLayout
         {
@@ -9506,7 +9508,7 @@ void main()
     static void LogDraw(uint32_t initiatorValue, xenos::EdramMode mode)
     {
         auto r = [](uint32_t index) { return s_regs[index]; };
-        char line[1024];
+        char line[2048];
         int n = snprintf(line, sizeof(line), "[drawlog] %4u mode %u init %08x vs %016llx ps %016llx surf %08x c0 %08x c1 %08x d %08x wo %08x"
             " cctl %08x bl0 %08x dctl %08x cmask %08x copy %08x dest %08x dpitch %08x dinfo %08x",
             s_drawLogIndex++, uint32_t(mode), initiatorValue,
@@ -9515,6 +9517,33 @@ void main()
             r(XE_GPU_REG_PA_SC_WINDOW_OFFSET), r(XE_GPU_REG_RB_COLORCONTROL), r(XE_GPU_REG_RB_BLENDCONTROL0),
             r(XE_GPU_REG_RB_DEPTHCONTROL), r(XE_GPU_REG_RB_COLOR_MASK), r(XE_GPU_REG_RB_COPY_CONTROL),
             r(XE_GPU_REG_RB_COPY_DEST_BASE), r(XE_GPU_REG_RB_COPY_DEST_PITCH), r(XE_GPU_REG_RB_COPY_DEST_INFO));
+        if (mode != xenos::EdramMode::kCopy)
+        {
+            // The viewport transform and pixel centres (VTE, x/y scale and offset, D3D 9 centres).
+            auto f = [&](uint32_t index) { float v; uint32_t u = r(index); memcpy(&v, &u, 4); return v; };
+            n += snprintf(line + n, sizeof(line) - n, " vte %03x vp %.2f,%.2f %.2f,%.2f d3d %u prim %u", r(XE_GPU_REG_PA_CL_VTE_CNTL) & 0xFFF,
+                f(XE_GPU_REG_PA_CL_VPORT_XSCALE), f(XE_GPU_REG_PA_CL_VPORT_XOFFSET), f(XE_GPU_REG_PA_CL_VPORT_YSCALE),
+                f(XE_GPU_REG_PA_CL_VPORT_YOFFSET), Reg<reg::PA_SU_VTX_CNTL>().pix_center == xenos::PixelCenter::kD3DZero ? 1u : 0u,
+                initiatorValue & 0x3F);
+            // NFSMW_DRAW_LOG_VERTICES=1: the first 16 words of the vertex shader's first vertex fetch, as floats.
+            static const bool logVertices = std::getenv("NFSMW_DRAW_LOG_VERTICES") != nullptr;
+            if (logVertices && s_vs)
+                for (uint32_t word = 0; word < 3; word++)
+                    if (uint32_t bits = s_vs->info.vertexFetchConstants[word])
+                    {
+                        const uint32_t c = word * 32 + uint32_t(__builtin_ctz(bits));
+                        const uint32_t* vf = &s_regs[XE_GPU_REG_SHADER_CONSTANT_FETCH_00_0 + c * 2];
+                        n += snprintf(line + n, sizeof(line) - n, " vf%u", c);
+                        for (uint32_t i = 0; i < std::min<uint32_t>((vf[1] >> 2) & 0xFFFFFF, 16) && n < int(sizeof(line)) - 16; i++)
+                        {
+                            uint32_t u = GpuSwap(LoadPhysical((vf[0] & 0x1FFFFFFC) + i * 4), vf[1] & 3);
+                            float v;
+                            memcpy(&v, &u, 4);
+                            n += snprintf(line + n, sizeof(line) - n, " %g", v);
+                        }
+                        break;
+                    }
+        }
         if (s_ps && mode != xenos::EdramMode::kCopy)
         {
             uint32_t slots = s_ps->info.texture2DMask | s_ps->info.texture3DMask | s_ps->info.textureCubeMask;
@@ -10513,7 +10542,14 @@ void main()
         pc.posScale[1] = 2.0f * sy / h;
         pc.posScale[2] = 2.0f * ox / w - 1.0f;
         pc.posScale[3] = 2.0f * oy / h - 1.0f;
-        pc.flags = 1u | (vte.vtx_w0_fmt ? 2u : 0u) | (vte.vtx_xy_fmt ? 4u : 0u) | (vte.vtx_z_fmt ? 8u : 0u);
+        {
+            // Full-screen quads from D3D 0 cover the first host column/row (gpu/edge_snap.h).
+            const bool d3dCentres = Reg<reg::PA_SU_VTX_CNTL>().pix_center == xenos::PixelCenter::kD3DZero;
+            static const bool edgeSnapOn = [] { const char* v = std::getenv("NFSMW_EDGE_SNAP"); return !v || v[0] != '0'; }();
+            pc.edgeSnap[0] = edgeSnapOn ? gpu::edge_snap::HalfPixelNdc(d3dCentres, scaleX, uint32_t(w)) : 0.0f;
+            pc.edgeSnap[1] = edgeSnapOn ? gpu::edge_snap::HalfPixelNdc(d3dCentres, scaleY, uint32_t(h)) : 0.0f;
+        }
+        pc.flags =1u | (vte.vtx_w0_fmt ? 2u : 0u) | (vte.vtx_xy_fmt ? 4u : 0u) | (vte.vtx_z_fmt ? 8u : 0u);
         // Ultrawide (game/ultrawide): the 16:9 guest frame is stretched to the
         // screen and the front-end (HUD and menu) matrix is narrowed by s to
         // match. Full-screen front-end layers (fades to black, the dims behind

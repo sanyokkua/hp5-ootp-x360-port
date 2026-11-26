@@ -66,10 +66,23 @@ page, as `SpeedBreaker-<version>-third-party-source.tar.xz`:
 If it is ever missing, ask through the project's [issue tracker](https://github.com/SpeedBreakerProject/speedbreaker/issues):
 for at least three years after a release, its copy is provided at no charge.
 
+## In the Mac installer's kit (the DMG)
+
+The DMG's installer recompiles the game on the player's Mac, so its kit carries the **XenonRecomp** program (above,
+with `patches/xenonrecomp`, source in `thirdparty/XenonRecomp`), the runtime as compiled objects, FFmpeg-XMA's static
+libraries (LGPL-2.1: relinked on the player's Mac) and the Mac app's libraries. XenonRecomp's program also contains:
+
+| Project | What it does here | License | Text |
+|---|---|---|---|
+| **{fmt}**: Copyright (c) 2012 - present, Victor Zverovich and {fmt} contributors | XenonRecomp's text output. | MIT | [`LICENSES/fmt-MIT.txt`](LICENSES/fmt-MIT.txt) |
+| **xxHash**: Copyright (c) 2012-2021 Yann Collet | Hashes in XenonRecomp. | BSD-2-Clause | [`LICENSES/xxHash-BSD-2-Clause.txt`](LICENSES/xxHash-BSD-2-Clause.txt) |
+| **GNU binutils' PowerPC disassembler** (`ppc-dis.c`): Copyright Free Software Foundation, Inc. | Decodes the game's instructions in XenonRecomp (`thirdparty/XenonRecomp/thirdparty/disasm`). | GPL-2.0-or-later (used under GPL-3.0) | [`LICENSES/GPL-3.0.txt`](LICENSES/GPL-3.0.txt) |
+
 ## Tools used to build it, not shipped
 
-- **XenonRecomp** (above) and **XenosRecomp**: hedge-dev and contributors, MIT.
-- **extract-xiso**: for developers unpacking their own disc image.
+- **XenosRecomp**: hedge-dev and contributors, MIT.
+- **extract-xiso** (`thirdparty/extract-xiso`, vendored): for developers unpacking their own disc image. The installer
+  reads the disc image with its own `mac/xiso.py`.
 - **Xenia's PowerPC instruction tests**: the recompiler's instruction tests (`tests/`).
 
 ## Thanks

@@ -130,7 +130,59 @@ Debugging aids used (not committed): a drawlog line with the pixel shader consta
 draws by shader hash or blend control. A small standalone translator driver (`shader_translator.cpp` + `xenos/ucode.cpp`)
 turns `NFSMW_DUMP_SHADERS` microcode into GLSL for reading.
 
-## 5. Next
+## 5. Release kit (the installer DMG)
+
+The first Xbox 360 port on the series' installer model (PORTING_DOCS/release-and-installer.md): the DMG holds no game
+code; the player's Mac recompiles and compiles the game from their own disc.
+
+**Make it:** `scripts/macos/build_deps.sh build/deps` (once: SDL3, Vulkan loader, glslang, SPIRV-Tools, FFmpeg-XMA for
+macOS 15), then `tools/make_dmg.sh` (refuses uncommitted kit sources). It builds:
+- `build/kit-xenonrecomp`: XenonRecomp from `thirdparty/XenonRecomp` with Apple's clang, arm64, macOS 15;
+- `build/kit`: the release build, **Apple's clang from the Command Line Tools** for the runtime and the recompiled code
+  alike (the player's compiler; Homebrew LLVM stays the dev compiler), against `build/deps`;
+- the kit (`tools/kit.py`) in `<Installer>.app/Contents/Resources/kit`: `bin/XenonRecomp`, `recomp/` (the TOMLs,
+  `ppc_context.h`, `ppc.sha256` = the SHA-256 of each of the 173 files XenonRecomp makes from the USA `default.xex`),
+  `include/` (SIMDe and `runtime/cpu`'s three force-includes), `lib/` (the runtime's 99 objects, 5 static libraries
+  with FFmpeg-XMA's, `link.txt`, `cflags.txt`, read from build/kit's Ninja commands), `app/` (make_app.py's bundle of
+  build/kit with `Contents/MacOS/SpeedBreaker` taken out: Frameworks, MoltenVK, icon, licences, Info.plist),
+  `manifest_hp5.inc`; plus `mac/` (import_disc.py, xiso.py, build_game.sh, assemble_app.sh) and the licences;
+- `build/dmg/Harry-Potter-Order-of-the-Phoenix-<version>.dmg` (13 MB) + `.sha256`, then `tests/dmg_no_game_code.sh`.
+
+**Installer flow** (`installer/install.sh`; test switches `HP5_IMPORT_ISO`, `HP5_INSTALL_DIR`, `HP5_NO_UI=1`,
+`HP5_BUILD_JOBS`): CLT check → choose the ISO → `mac/import_disc.py` (xiso.py finds the XGD2 game partition at
+0xFD90000; default.xex first, SHA-256 checked, title ID 45410819 tells "another edition" from "another game"; then the
+manifest's 7 files, hashed while copied; the `.nfsmw-install` marker the game's own installer writes, so
+`FindGameInstall` takes the folder and the in-app installer never runs) → `mac/build_game.sh` (XenonRecomp in a work
+folder laid out like the repo, output checked against `ppc.sha256`; `xargs -P` = performance cores; `libtool -static`
+into `libNfsmwRecompLib.a` as CMake does, so the runtime's functions replace recompiled ones exactly as in the dev
+build; link with link.txt) → `mac/assemble_app.sh` (the kit's app + the program, ad-hoc signed) → `/Applications`.
+
+**Measured** (M1 Pro, 8 performance cores, the ISO in the page cache, another game running): clean install 58-69 s
+(disc import a few seconds, XenonRecomp 4 s, compile of 170 files ~50 s, link 4 s). The program's `__text` is the
+size of build/kit's and has the same symbols. `scripts/macos/check_app.py` on the installed app: PASS (minos 15.0,
+only @rpath and system libraries, codesign strict, no import newer than 15.0). The game itself was not started by
+this test.
+
+**Traps found:**
+- Apple's clang passes `-O3` on to the linker: a link without it laid the code out differently and 63 KB larger.
+  link.txt keeps the build's `-O3`.
+- `strip -S` on the runtime's objects changed the linked code's layout; the release build has no debug info and maps
+  its paths to `.`, so the objects go in as built (the DMG test checks for the builder's home path).
+- tools/kit.py's XenonRecomp output was identical, file for file, to the dev tree's (Homebrew-clang XenonRecomp), so
+  `ppc.sha256` holds for both.
+
+**DMG test** (`tests/dmg_no_game_code.sh`): disc names (`*.xex`, `*.big`, `$SystemUpdate`, ...), recompiled-code names,
+the game app's program; `sub_8XXXXXXX` names > 50 in a file (the runtime refers to game functions by address: the most
+in the kit is 1); SHA-256 of the manifest's disc files and of every file in `ppc.sha256`; 1024 64-byte windows of the
+*decrypted* `.text` from `game-hp5/survey/image.bin` (PE in the loaded image: sections by virtual address). Proved to
+fail with a 16 KB slice of `.text` (3 windows), a renamed `ppc_recomp.5.cpp` (325 names, hash) and `ppc_config.h`.
+
+**Self-contained:** `thirdparty/XenonRecomp` (15 MB: hedge-dev's ddd128b + `patches/xenonrecomp/0001-0014` applied,
+submodule sources without tests and docs) and `thirdparty/extract-xiso`; `scripts/setup_tools.sh` copies/builds them
+instead of cloning. Still downloaded at build time (pinned SHA-256, not cloned): FFmpeg 7.1.1 and the Khronos/SDL
+source archives of `build_deps.sh`, and Xenia's instruction tests (dev only, through gh).
+
+## 6. Next
 
 1. Build and boot with `NFSMW_GAME_DIR=$PWD/game-hp5/files`; fix boot blockers one log line at a time
    (`NFSMW_STUB_CONTINUE=1` to go past unimplemented imports).

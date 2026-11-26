@@ -1,0 +1,17 @@
+Harry Potter and the Order of the Phoenix for Mac
+=================================================
+
+You need: an Apple Silicon Mac (M1 or newer) with macOS 15 or later, about 7 GB of free disk space, and your own
+disc image (.iso) of Harry Potter and the Order of the Phoenix for the Xbox 360, USA.
+
+1. Drag "Harry Potter and the Order of the Phoenix Installer" to Applications and open it.
+   The first time, macOS blocks it (it isn't signed by Apple): open System Settings > Privacy & Security,
+   scroll down and click "Open Anyway" next to the installer, then confirm.
+2. If macOS asks for Apple's Command Line Tools, click Install. The installer waits and goes on by itself.
+3. Choose your disc image. The installer copies and checks the game's files (about 4.6 GB) to
+   ~/Library/Application Support/Harry Potter and the Order of the Phoenix, translates the game's program
+   to C++ and compiles it on your Mac (a few minutes, once).
+4. "Harry Potter and the Order of the Phoenix" is put in Applications and opens. Play it from there from now on.
+   Settings menu: Back + Start on a controller, F1 (fn+F1 on a MacBook) or Cmd+,.
+
+This DMG holds no game code and no game data. Details, credits and the source: https://github.com/sanyokkua/hp5-ootp-x360-port

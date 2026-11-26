@@ -15,5 +15,10 @@ out, set up for *Harry Potter and the Order of the Phoenix* (Xbox 360, USA, titl
 - Removed: NFS: Most Wanted, Carbon, ProStreet and Undercover support (their hooks, configs, manifests, region table,
   iOS, SteamOS and Windows packaging, and their tests).
 - Not playable yet: boot work has not started.
+- Mac installer, as in the other ports: a DMG with no game code (`tools/make_dmg.sh`) whose installer copies and
+  checks your USA disc's files into the player folder, recompiles `default.xex` with XenonRecomp (its output checked
+  against the tested one), compiles it with Apple's Command Line Tools and puts the app in Applications (about a minute
+  on an M1 Pro). XenonRecomp (with this project's patches) and extract-xiso are vendored in `thirdparty/`: nothing is
+  cloned to build.
 - Little Whinging no longer turns yellow, red and white, nor the Patronus tutorial white: a clear the game draws at
   4x MSAA and half pitch now also clears the 1x scene in the same EDRAM.

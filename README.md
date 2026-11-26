@@ -31,13 +31,36 @@ This repository has no game code or data, and never will. You need your own disc
 (title 45410819, `default.xex` SHA-256 `9c59b114c4a7603050e0c7ae5d2a70965245ca8f50bb3814e330216f4fb88b00`). The recompiled
 code (`ppc-hp5/`) is generated from your own `default.xex` and is never committed.
 
+## Install and play
+
+You need an **Apple Silicon Mac with macOS 15 or newer**, about **7 GB of free disk space** and your own disc image (ISO)
+of the **USA Xbox 360 release** of *Harry Potter and the Order of the Phoenix*. Nothing of the game is included: the
+installer builds it on your Mac from your disc.
+
+1. Download `Harry-Potter-Order-of-the-Phoenix-<version>.dmg` (no release yet: `tools/make_dmg.sh` makes it), open it
+   and drag **Harry Potter and the Order of the Phoenix Installer** to Applications.
+2. **Open it.** The installer isn't notarized by Apple, so the first time macOS refuses. Close that message (don't move
+   it to the Trash), go to **System Settings > Privacy & Security**, scroll to the message about it, click
+   **Open Anyway** and confirm.
+3. **Apple's Command Line Tools.** The game is compiled with them. If they aren't installed, macOS offers to install
+   them: click Install, and the installer goes on by itself when they are there.
+4. **Choose your disc image.** The installer copies the game's files (about 4.6 GB) into
+   `~/Library/Application Support/Harry Potter and the Order of the Phoenix/game`, checking every file against the USA
+   disc's SHA-256, translates the game's program to C++ with XenonRecomp, checks the result against the tested one and
+   compiles it. On an M1 Pro that took about a minute, once. A window shows how far it is.
+5. **Harry Potter and the Order of the Phoenix** is put in Applications (in `~/Applications` when Applications isn't
+   writable) and opens. Play it from there. You can delete the disc image and the installer afterwards; opening the
+   installer again offers Play or Rebuild.
+
+The installer's log is `~/Library/Application Support/Harry Potter and the Order of the Phoenix/logs/install.log`.
+
 ## Build from source
 
 Apple Silicon, macOS 15 or newer, Xcode's Command Line Tools and Homebrew.
 
 ```sh
 brew install cmake ninja llvm sdl3 glslang molten-vk vulkan-loader vulkan-headers
-scripts/setup_tools.sh                      # XenonRecomp (patched) and FFmpeg-XMA into tools/
+scripts/setup_tools.sh                      # XenonRecomp (thirdparty/, patched) and FFmpeg-XMA into tools/
 # Extract your disc into game-hp5/files (data*.big, default.xex, movies*.big, music.big), then:
 mkdir -p ppc-hp5
 tools/XenonRecomp/build/XenonRecomp/XenonRecomp config/hp5/hp5.toml tools/XenonRecomp/XenonUtils/ppc_context.h
@@ -49,6 +72,11 @@ NFSMW_GAME_DIR=$PWD/game-hp5/files build/hp5/runtime/SpeedBreaker
 ```
 
 The game's files, saves, settings and logs go in `~/Library/Application Support/Harry Potter and the Order of the Phoenix/`.
+
+The players' DMG (installer + kit, no game code): `scripts/macos/build_deps.sh build/deps` once (the app's libraries
+for macOS 15), then `tools/make_dmg.sh` (it builds `build/kit` with Apple's clang, runs `tools/kit.py` and
+`tests/dmg_no_game_code.sh`). Before publishing: `tools/publish_check.sh`. How the kit works: [docs/PORTING.md](docs/PORTING.md),
+"Release kit".
 
 ## Legal
 

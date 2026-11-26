@@ -29,8 +29,11 @@ out/
 *.dmg
 *.dSYM/
 xcuserdata/
-# Third-party tool checkouts (scripts/setup_tools.sh)
-/tools/
+# Third-party tool builds (scripts/setup_tools.sh); tools/'s own scripts are ours
+/tools/*
+!/tools/kit.py
+!/tools/make_dmg.sh
+!/tools/publish_check.sh
 # Frame dumps and captured shaders (game data)
 *.ppm
 *.pfm

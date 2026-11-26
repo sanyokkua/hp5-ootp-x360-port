@@ -716,6 +716,7 @@ secondary_entries = [
     0x82517850,  # referenced from data; in .pdata fn 0x82517668
     0x82517908,  # referenced from data; in .pdata fn 0x82517668
     0x8251B1C8,  # referenced from data; in .pdata fn 0x8251AF90
+    0x825201C8,  # referenced from branch; leaf code
     0x82521AB4,  # referenced from data; in .pdata fn 0x825218B0
     0x82521B50,  # referenced from data; in .pdata fn 0x825218B0
     0x8252C568,  # referenced from data; in .pdata fn 0x8252B668
@@ -756,6 +757,7 @@ secondary_entries = [
     0x8258F258,  # referenced from data; in .pdata fn 0x8258F038
     0x8258F978,  # referenced from data; in .pdata fn 0x8258F2F8
     0x8258FAF0,  # referenced from data; in .pdata fn 0x8258F2F8
+    0x825A0660,  # referenced from branch; leaf code
     0x825E822C,  # referenced from data; in .pdata fn 0x825E8200
     0x825ECEF4,  # referenced from data; in .pdata fn 0x825ECEB0
     0x825ED300,  # referenced from data; in .pdata fn 0x825ED1D0

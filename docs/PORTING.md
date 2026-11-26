@@ -2,7 +2,7 @@
 
 Harry Potter and the Order of the Phoenix (Xbox 360, USA, title 45410819), step by step: the decisions and what went wrong.
 
-**Current state:** 0.0.1, unreleased. The tree builds for `SB_GAME=hp5` with no game hooks; boot work has not started.
+**Current state:** 0.0.1, unreleased. Boots through the menus and movies into the first chapter (section 3).
 
 ## 0. The import (from speedbreaker-undercover)
 
@@ -71,7 +71,35 @@ the `speedbreaker-undercover` repository (`runtime/game/undercover/`, `prostreet
 Mid-asm hooks are declared in the config TOML; `config/hp5/hp5.toml` must not name any of the NFS ones (the runtime no
 longer defines them, so the link would fail).
 
-## 3. Next
+## 3. Boot and first chapter
+
+**Crash on the swing at Little Whinging (fixed).** After the intro movie the first chapter loaded and the game crashed
+every run at 106.5 s (5027 frames): SIGSEGV at guest `0x1_0000_0000` in `sub_825380C8`, `lhz r11,0(r11)` with
+`r11 = 0xFFFFFFFF` read from its own stack slot `140(r1)`. That slot is filled from `112(r1)`, field 16 of an out-struct
+that a virtual call (`[12(r4)]` vtable +32, `sub_8253DEB8`) fills. A temporary hook logged the target: `sub_8253DEB8`
+loads `this+44` and tail-calls (`b`) `0x825201C8`, which writes the struct. The generated code had
+`// ERROR 825201C8` there and returned: XenonRecomp drops a branch to an address that starts no function, so the struct
+was never written and `112(r1)` held a stale -1.
+
+Why no function at `0x825201C8`: it is a leaf with a jump table and no `.pdata`; `survey/leaf_switch_bounds.py` walks back
+from the table to the last padding word and so started its bounds at `0x825201C0`, a two-instruction function
+(`add r3,r3,r4; blr`) just before it. `0x825201C8` is reached only by `b` from 12 accessors, so no `bl` target or data
+reference marked it. A second case, `b 0x825A0660` from `sub_825A0640`, was dropped the same way.
+
+Fix, in general form:
+- **XenonRecomp 0014:** a `b`/`bl`/`bc` to an address that starts no function is FATAL (it was only a comment), and the
+  run deletes `ppc_recomp.N.cpp` files beyond the ones it wrote (six stale files from an earlier run were still in
+  `ppc-hp5/`, compiled by the CMake glob).
+- **`survey/find_entry_points.py`:** direct branches from one function into the middle of another are entry candidates
+  too (kept when entry-like, as before): adds `0x825201C8` and `0x825A0660` to `secondary_entries`. 0 FATAL, 0 `ERROR`
+  markers.
+- `scripts/dis.sh` printed the words after an undecodable one (padding) at the wrong addresses; it now prints them as
+  `.long` and keeps the addresses right.
+
+How it was found: the crash report's guest `lr` and host offset, the generated C++ of the function, then a one-off
+`PPC_FUNC(sub_825380C8)` hook printing the vtable target, then grepping the output for `// ERROR`.
+
+## 4. Next
 
 1. Build and boot with `NFSMW_GAME_DIR=$PWD/game-hp5/files`; fix boot blockers one log line at a time
    (`NFSMW_STUB_CONTINUE=1` to go past unimplemented imports).

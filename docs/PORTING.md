@@ -182,7 +182,63 @@ submodule sources without tests and docs) and `thirdparty/extract-xiso`; `script
 instead of cloning. Still downloaded at build time (pinned SHA-256, not cloned): FFmpeg 7.1.1 and the Khronos/SDL
 source archives of `build_deps.sh`, and Xenia's instruction tests (dev only, through gh).
 
-## 6. Next
+## 6. 60 fps (Settings > Display > Gameplay Frame Rate)
+
+Levels and in-engine cutscenes ran at a steady 30.0 fps, menus and VP6 movies at 60. Found statically, then measured.
+
+**The engine's clock** (main thread: `sub_8234F668` loops on `sub_82358FA0`, which calls the scheduler `sub_8236A1D0`):
+- Real time T from GetTickCount (`sub_8258B2C8`: KeTimeStampBundle +16, ms), 48.16 fixed point, gap clamped to 100 ms.
+  Clocks at `0x828E7470`: +0 T, +8 picture clock R, +16 world clock L.
+- **The world steps at a fixed 20 Hz**: when L <= T, L += `[0x828E7468]` = 50 ms (the 20.0 passed to the clock init
+  `sub_8236A0E8`), one step a call, L snapped to T when behind. The listener (`0x82729578`, vtable `0x820CB2B4`) slot 0
+  (`sub_823587D0`) sends iMsgGSCRunningPreTick / GSCRunningTick / GSCRunningPostTick. Every game system takes dt from that
+  step (22 sites: `(int + frac/65536) * 0.001`); game time `[0x828E73EC]` (1/3000 s ticks, `sub_823698E8`) too.
+- **Havok** is stepped once a world step with the same 50 ms: `sub_824176C8` -> hkWorld step `sub_82514078`. The world is
+  made in `sub_82417970` (hkWorldCinfo ctor `sub_826410F8`: tau 0.6, damping 1.0, expectedMinPsiDeltaTime 1/30;
+  setupSolverInfo(6); collision tolerance 0.05). Nothing in it depends on the picture rate.
+- **Pictures**: when R + `[0x828E7460]` <= L, R += that step (pulled up to the step before L when behind), the drawn game
+  time is interpolated between the last two world steps (`sub_82369748`), and slot 1 (`sub_82358B80`) draws and presents
+  (`sub_82359120` -> DoRender -> `sub_824040D0`). Picture step = vblanks-a-picture `[0x827F40FC]` / refresh `[0x8278A318]`
+  (60.0) * 1000 ms.
+
+**The 30 fps lock**: `[0x827F40FC]` = 2 (vsync byte `[0x8274D96E]` = 1), set at boot by `sub_823585F8`. The VP6 movie
+player sets it to 1 (`sub_823781C0`, except movies named `OCC_*`) and puts it back after (`sub_82378780`): that is why
+menus and movies are 60. `sub_824040D0` turns it into D3D's present interval (2 -> TWO, else ONE) with
+SetRenderState_PresentInterval `sub_82594318` (device +13444); D3D's swap scheduler `sub_825A70F8` (called from the
+interrupt path, interval in bits 8-11 of its argument) targets "last flip vblank + interval" and the vblank handler
+`sub_825A6F48` (device +16396 vblank count, swap queue +16420/+16548/+16552) flips. The runtime does not force any pacing:
+`VdSwap` ignores the interval; the guest's own D3D does it on the runtime's 60 Hz vblank interrupts.
+
+**Frame-counted systems checked**: the present counter `[0x8286C8D0]` is only written; the GSC tick counter
+`[0x8286C720]` counts world steps (20 Hz either way); the loading screen skips its first 5 pictures (vtable slot 2:
+83 ms at 60 instead of 167, harmless). The Trinity sequencer syncs cutscenes to audio (`TrinitySequencer::adjustTimeScale`).
+Not checked one by one: what DoRender's handlers do per call (particles, Apt UI) — the measurements below found no change
+in speed.
+
+**Change** (`runtime/game/hp5/frame_time.cpp`, setting `video.gameplay_frame_rate`, `NFSMW_GAMEPLAY_FPS`, default 30):
+- `sub_82594318` hook: interval TWO -> ONE when 60 is chosen;
+- `sub_8236A1D0` wrapper: while `[0x827F40FC]` is 2, the picture step is set to one vblank (computed as the game does,
+  so 30 gives the game's own value bit for bit; logged `[frame time] level pictures every N vblank(s)`). A movie's 1 is
+  left alone. Live: takes effect on the next picture.
+- With Settings > Frame Rate at 30 (guest vblank every other refresh) both hooks also take interval ONE and a two-vblank
+  step: 30 fps with the right picture step (before, the levels would have run at 15).
+- `[perf]` "world:" now counts pictures, those with no world step since the last (1 of 3 at 30, 2 of 3 at 60) and with
+  2+; `FrameClockMs` is R.
+
+**Measured** (save at Grimmauld, `12:START,36:START,40:START,50:DOWN,52:A,56:A,60:A,66-130/3:A`, one dump a second):
+- 30: `[perf] 30.0 fps | world: 120 frames, 40 without a step`; 60: `59.0 fps | 120 frames, 79-80 without a step`
+  through the Grimmauld cutscene and the levitation tutorial (59.0 is the [perf] window; menus show 58.1 in both runs).
+- Game speed: the same scene changes at the same wall time in both runs (fades at 57.1/60.7/89.5 s at 30 against
+  57.3/61.4/89.7 s at 60; the Grimmauld cutscene 26.7 s against 26.2 s, 1 s sampling); the tutorial frames match second by
+  second; a levitated chair moves and lands normally at 60.
+- A first 60 run stopped at the title (Press START): the scripted START taps landed before the title was ready, as
+  happened to the first 30 run (it started a new game instead). Script timing, not the change.
+
+**Not verified** (needs a play-test): lip sync and subtitles against speech at 60, walking feel (the tutorial locks the
+stick to the spell), Apt menus inside levels (pause menu), duels and Havok-heavy scenes, camera smoothness (is every
+object interpolated, or do some move at 20 Hz?).
+
+## 7. Next
 
 1. Build and boot with `NFSMW_GAME_DIR=$PWD/game-hp5/files`; fix boot blockers one log line at a time
    (`NFSMW_STUB_CONTINUE=1` to go past unimplemented imports).

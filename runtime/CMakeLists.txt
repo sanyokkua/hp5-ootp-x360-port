@@ -24,7 +24,7 @@ list(FILTER RUNTIME_SOURCES EXCLUDE REGEX "/thirdparty/")
 # The game's own code (SB_GAME, top-level CMakeLists.txt): game/*.h is the
 # interface the engine calls (game/ultrawide.h, game/frame_time.h, ...);
 # game/hp5/*.cpp implements it for Harry Potter and the Order of the Phoenix
-# (no address hooks yet: every one is a no-op) and
+# (frame_time.cpp, xapi_threads.cpp; game_stubs.cpp answers the rest "off") and
 # kernel/import_stubs_hp5.cpp stubs the imports only it uses
 # (scripts/gen_import_stubs.py).
 # The platform layer (platform/*.h): Windows' implementation in

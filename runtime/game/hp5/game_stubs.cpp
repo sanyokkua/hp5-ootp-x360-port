@@ -1,7 +1,8 @@
 // SpeedBreaker runtime. GPL-3.0-or-later (see COPYING).
 //
 // Harry Potter and the Order of the Phoenix: the game interface the engine
-// calls (game/*.h), with no game hooks yet. Every NFS implementation of it
+// calls (game/*.h) that has no OotP hook yet (game/frame_time.h is
+// frame_time.cpp's). Every NFS implementation of it
 // hooked recompiled functions or read guest data by the NFS games' own
 // addresses, which mean nothing in this binary; each one here is the "off"
 // answer the engine already handles (the NFS ports' stubs did the same while
@@ -9,7 +10,6 @@
 // so OotP's counterparts can be found by fingerprint later.
 #include <stdafx.h>
 #include <game/cover_callers.h>
-#include <game/frame_time.h>
 #include <game/hfr.h>
 #include <game/language.h>
 #include <game/movie_pacing.h>
@@ -28,14 +28,6 @@ namespace game::covers
     uint64_t Noted() { return 0; }
     bool CallerOf(uint64_t, Chain&) { return false; }
     std::string Describe(const Chain&) { return std::string(); }
-}
-
-// Game time in whole vblanks: it hooked the main loop's frame time and the
-// world stepper. Nothing measured: the [perf] line shows zeros.
-namespace game
-{
-    FrameTimeStats GetFrameTimeStats() { return {}; }
-    double FrameClockMs() { return 0.0; }
 }
 
 // Smooth Motion (in-between pictures): it hooked the game's frame, render

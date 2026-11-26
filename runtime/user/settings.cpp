@@ -85,6 +85,14 @@ namespace settings
             { 30, "30", "30 fps" },
         };
 
+        // Gameplay Frame Rate: 30 is the game's own (two vblanks a picture in
+        // its levels), 60 one. Its world steps 20 times a second either way
+        // and the pictures are drawn between the steps (game/hp5/frame_time.cpp).
+        constexpr EnumEntry kGameplayFrameRateEntries[] = {
+            { 30, "30", "30 fps (original)" },
+            { 60, "60", "60 fps" },
+        };
+
         // Screen Resolution (iOS): the drawables at this percentage of the
         // screen's pixels each way (video/presenter.cpp's present scale).
         constexpr EnumEntry kPresentScaleEntries[] = {
@@ -284,6 +292,10 @@ namespace settings
               .table = "video", .key = "frame_rate", .label = "Frame Rate",
               .description = "Auto: 60, or 30 while the device is hot or can't hold 60. A steady 30 feels smoother than a shaky 60 (the Steam Frame's headset). The game keeps its speed.",
               .env = "NFSMW_FRAME_RATE", .defaultValue = 60, .entries = kFrameRateEntries },
+            { .id = Id::GameplayFrameRate, .category = Category::Display, .type = Type::Enum, .apply = Apply::Live,
+              .table = "video", .key = "gameplay_frame_rate", .label = "Gameplay Frame Rate",
+              .description = "The game's pictures a second in its levels and in-engine cutscenes. 30: as on the Xbox 360. 60: twice as many, drawn between the same world steps, so the game keeps its speed. Menus and movies run at 60 either way.",
+              .env = "NFSMW_GAMEPLAY_FPS", .defaultValue = kGameplayFrameRateDefault, .entries = kGameplayFrameRateEntries },
             // HFR (game/hfr.h): pictures between the 60 steps. At launch: the
             // game's command buffers are sized for it when its device is made.
             { .id = Id::SmoothMotion, .category = Category::Display, .type = Type::Bool, .apply = Apply::Restart, .hidden = kSmoothMotionHidden,

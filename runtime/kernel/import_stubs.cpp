@@ -5,16 +5,9 @@
 #include "../stdafx.h"
 #include "unimplemented.h"
 
-PPC_FUNC(__imp__DbgBreakPoint) { UnimplementedImport("DbgBreakPoint", ctx, base); }
-PPC_FUNC(__imp__DbgPrint) { UnimplementedImport("DbgPrint", ctx, base); }
 PPC_FUNC(__imp__FscGetCacheElementCount) { UnimplementedImport("FscGetCacheElementCount", ctx, base); }
 PPC_FUNC(__imp__HalReturnToFirmware) { UnimplementedImport("HalReturnToFirmware", ctx, base); }
-PPC_FUNC(__imp__KeEnableFpuExceptions) { UnimplementedImport("KeEnableFpuExceptions", ctx, base); }
-PPC_FUNC(__imp__KeLockL2) { UnimplementedImport("KeLockL2", ctx, base); }
-PPC_FUNC(__imp__KeQueryBasePriorityThread) { UnimplementedImport("KeQueryBasePriorityThread", ctx, base); }
-PPC_FUNC(__imp__KeSetDisableBoostThread) { UnimplementedImport("KeSetDisableBoostThread", ctx, base); }
 PPC_FUNC(__imp__KeTryToAcquireSpinLockAtRaisedIrql) { UnimplementedImport("KeTryToAcquireSpinLockAtRaisedIrql", ctx, base); }
-PPC_FUNC(__imp__KeUnlockL2) { UnimplementedImport("KeUnlockL2", ctx, base); }
 PPC_FUNC(__imp__NetDll_WSACancelOverlappedIO) { UnimplementedImport("NetDll_WSACancelOverlappedIO", ctx, base); }
 PPC_FUNC(__imp__NetDll_WSAEventSelect) { UnimplementedImport("NetDll_WSAEventSelect", ctx, base); }
 PPC_FUNC(__imp__NetDll_WSAGetOverlappedResult) { UnimplementedImport("NetDll_WSAGetOverlappedResult", ctx, base); }

@@ -1,0 +1,45 @@
+# Game data is NEVER committed. Players supply their own disc.
+/game
+/game-*
+private/
+*.iso
+*.xex
+*.xexp
+*.xcp
+*.big
+*.rpk
+*.sdt
+*.mus
+*.vp6
+*.wmv
+*.xmv
+*.bin
+*.BIN
+*.pdb
+
+# Generated recompiler output (from the player's own default.xex)
+/ppc
+/ppc-*
+# Build output and packages
+/build/
+/build-*/
+out/
+.cache/
+*.tar.xz
+*.dmg
+*.dSYM/
+xcuserdata/
+# Third-party tool checkouts (scripts/setup_tools.sh)
+/tools/
+# Frame dumps and captured shaders (game data)
+*.ppm
+*.pfm
+# Logs and bug reports (they hold a screenshot of the game)
+*.log
+speedbreaker-bug-report-*.zip
+hp5-ootp-bug-report-*.zip
+# macOS
+.DS_Store
+# Python
+__pycache__/
+*.pyc

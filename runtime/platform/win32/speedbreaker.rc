@@ -1,0 +1,46 @@
+// SpeedBreaker's Windows resources. GPL-3.0-or-later (see COPYING).
+// The icon (scripts/windows/make_ico.py), the version block, and the
+// manifest (linked with /MANIFEST:NO, so this is the only one); the names
+// match game/game_info.h's SB_WINDOWS_EXE.
+#include <winver.h>
+
+#define SB_RC_ICON "speedbreaker.ico"
+#define SB_RC_MANIFEST "speedbreaker.manifest"
+#define SB_RC_NAME "Harry Potter and the Order of the Phoenix"
+#define SB_RC_DESCRIPTION "Harry Potter and the Order of the Phoenix"
+#define SB_RC_INTERNAL "HP5-OotP"
+#define SB_RC_FILE "HP5-OotP.exe"
+
+1 ICON SB_RC_ICON
+
+// CREATEPROCESS_MANIFEST_RESOURCE_ID (1), RT_MANIFEST (24).
+1 24 SB_RC_MANIFEST
+
+VS_VERSION_INFO VERSIONINFO
+FILEVERSION 0,0,0,0
+PRODUCTVERSION 0,0,0,0
+FILEFLAGSMASK VS_FFI_FILEFLAGSMASK
+FILEFLAGS 0
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_APP
+FILESUBTYPE VFT2_UNKNOWN
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904B0"
+        BEGIN
+            VALUE "CompanyName", "SpeedBreaker"
+            VALUE "FileDescription", SB_RC_DESCRIPTION
+            VALUE "FileVersion", "0.0.0.0"
+            VALUE "InternalName", SB_RC_INTERNAL
+            VALUE "LegalCopyright", "GPL-3.0-or-later"
+            VALUE "OriginalFilename", SB_RC_FILE
+            VALUE "ProductName", SB_RC_NAME
+            VALUE "ProductVersion", "0.0.0.0"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x409, 1200
+    END
+END

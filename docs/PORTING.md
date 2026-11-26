@@ -386,7 +386,14 @@ series' layout:
   settings in throwaway HOMEs (2560x1440, the 28-px side bars cropped, 1600 wide, `cwebp -q 82`).
 - `swapchain_use_test` is a timing stress test: it can fail under `ctest -j6` or more and passes alone and at `-j3`.
 
-RESULTS_PLACEHOLDER
+**Results** (M1 Pro, 2026-11-26): DMG 12 MB (+ an 11 MB LGPL source archive); `dmg_no_game_code` PASS (718 files,
+181 known hashes, 1024 code windows; at most 2 `sub_8` names in a file); `publish_check` PASS; `smoke.sh` OK; ctest 81/81
+(at `-j3`). Clean install from the mounted DMG: **57 s** (disc import and check of 4.6 GB, XenonRecomp, 170 files
+compiled with Apple clang 21 at 8 jobs, link, icon); `check_app.py` PASS. **First launch of a kit-built program**
+(the installed app from its player folder, throwaway HOME, the owner's Hogwarts save): title, main menu, Continue, the
+Gryffindor common room, sound on the built-in speakers, 30.0 fps; again with Gameplay Frame Rate 60: 60.0 fps, "world:
+120 frames, 80 without a step"; no crash or hang report in either 150 s run. The owner's DualShock 4 was paired but not
+connected, so the controller path was not exercised by this run (the dev runs had it connected).
 
 ## 11. Open
 

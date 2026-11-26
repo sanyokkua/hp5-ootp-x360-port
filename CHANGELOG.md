@@ -20,5 +20,8 @@ out, set up for *Harry Potter and the Order of the Phoenix* (Xbox 360, USA, titl
   against the tested one), compiles it with Apple's Command Line Tools and puts the app in Applications (about a minute
   on an M1 Pro). XenonRecomp (with this project's patches) and extract-xiso are vendored in `thirdparty/`: nothing is
   cloned to build.
+- Settings menu: every row now explains what it changes and that it applies at once; rows that did nothing in this
+  game are gone (Aspect Ratio, HDR Format, HDR Paper White, Asynchronous Shaders, the Wheel page), and the Controls
+  page names Xbox controls instead of NFS actions (docs/PORTING.md, "Settings overlay audit").
 - Little Whinging no longer turns yellow, red and white, nor the Patronus tutorial white: a clear the game draws at
   4x MSAA and half pitch now also clears the 1x scene in the same EDRAM.

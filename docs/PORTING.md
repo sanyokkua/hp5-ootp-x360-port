@@ -238,7 +238,56 @@ in speed.
 stick to the spell), Apt menus inside levels (pause menu), duels and Havok-heavy scenes, camera smoothness (is every
 object interpolated, or do some move at 20 Hz?).
 
-## 7. Next
+## 7. Settings overlay audit
+
+Every row of the in-game settings menu (SpeedBreaker's, `runtime/user/settings.cpp` + `runtime/ui/settings_menu.cpp`)
+traced to its consumer and tried in the dev build on 2026-11-26 (MacBook Pro M1 Pro, built-in XDR display, window
+1280x720 points). Each run sets one row by its environment variable in a throwaway HOME; evidence is the presented
+frame (`NFSMW_CHECK_PRESENT_SEC`: after post-processing, unlike `NFSMW_DUMP_FRAMES`), log lines and measurements.
+Menu screen: the main menu (static from ~46 s). 3D scene: the user's Hogwarts save, Gryffindor common room (static
+camera from ~85 s). Evidence (scaled PNGs, logs) in `/private/tmp/claude-501/-Users-ok--claude-spares-spare-nrT0Wy/89cdb026-08a3-4ce3-91fb-f6102d590b7d/scratchpad/overlay-audit/` (`ev/`, `runs/<run>/stdout.log`).
+
+**Found first:** the help under the rows printed only the Controls page's descriptions, so no other row explained
+itself. It now shows every row's description (up to three lines) above the state line (ENV, restart, HDR in use).
+
+| Row | Verdict | Evidence |
+|---|---|---|
+| Fullscreen | kept | `SDL_SetWindowFullscreen` from the setting (`presenter.cpp`); the user's screenshots show it working |
+| V-Sync | kept | `[video] present mode FIFO (V-Sync on)` vs `IMMEDIATE (V-Sync off)` (A11); fps unchanged (the guest's vblank paces the game) |
+| Frame Rate | kept | main menu `[perf]` 60.0 at 60 vs 30.0 at 30 throughout (A00 vs A10) |
+| Gameplay Frame Rate | kept | common room `[perf]` 30.0 vs 60.0, `world: 120 frames, 40/80 without a step` (B01 vs B06); the main menu also goes 30 -> 60 (D02); section 6 |
+| Aspect Ratio | **removed** | Fill Screen needs NFS's view hooks (`game::HooksActive()` is false here): on a 16:10 window both choices present the same 16:9 picture with bars, mean abs diff 0.037 = run-to-run noise 0.039 (A08 vs A09, `ev/aspect-1610-fill_vs_169.png`). `FrameRegion` now sizes Auto and the labels for that 16:9 picture |
+| Brightness | kept | main menu mean luma 89.4 / 115.3 / 140.6 at -5 / 0 / +5; tone log `128->95.7 / 126.6 / 154.6` (`ev/brightness-m5_0_p5.png`) |
+| Xbox 360 Display Gamma | kept | Off: no tone pass, luma 115.3 -> 117.5, mean abs diff 2.4 (A03, `ev/display-gamma-on_off.png`). Small: the game's ramp #2 is near identity (64->58, 128->127) |
+| HDR Output | kept | `swapchain: HDR (R16G16B16A16_SFLOAT, extended linear sRGB)`, `EDR headroom 2.64 (peak 2.00x of HDR Strength 2x)` (A12) |
+| HDR Strength | kept | 4x: `EDR headroom 4.70 (peak 4.00x of HDR Strength 4x)` (C03) vs 2.00x |
+| HDR Format | **removed** | Works (`HDR10 ST2084, up to 200 nits`, A14), but on a Mac Auto already picks Extended Linear on an HDR screen and HDR10 is the same picture encoded for macOS to map back into EDR (menu frame: max 1.44x paper white either way) |
+| HDR Paper White | **removed** | HDR10 only (`up to 800 nits` at 400, A15); goes with HDR Format |
+| Anti-Aliasing | kept | `post-processing: no anti-aliasing` (A04); menu mean abs diff 1.2; AA costs 0.83-0.94 ms GPU (`NFSMW_GPU_TIMING`) (`ev/aa-on_off-crop.png`) |
+| Upscaling | kept | logs `upscaling: bilinear / bicubic / FSR 1, 1280x736 -> 2504x1440`; at 1x, edge energy bilinear 25.0, bicubic 26.4, FSR 1 26.2 (`NFSMW_UPSCALE_COMPARE`, C02, `ev/upscaling-1x-*.png`). At Auto (2x) the picture is shrunk and FSR 1 falls back to bicubic (logged) |
+| Sharpening | kept | at 1x bicubic edge energy 26.1 / 26.4 / 27.0 at 0 / 0.3 / 1 (C02); none with bilinear (log) |
+| Anisotropic Filtering | kept | `[renderer] anisotropic filtering: 1x / 4x (Auto) / 16x`; distant floor edge energy 30.4 off vs 32.3 at 4x and 16x (B02, B01, B03, `ev/floor-aniso-off_4x_16x_mipsoff.png`) |
+| Mipmaps | kept | Off: floor edge energy 33.1 vs 32.3 (grain on carpet and tapestry, B04, same PNG) |
+| Internal Resolution | kept | `internal resolution 1x1 (1280x720)` vs `2x2 (2560x1440, auto)`; floor edge energy 25.3 vs 32.3 (B07, `ev/internal-res-1x_vs_auto2x.png`) |
+| Master Volume | kept | `[audio] gain 0.2500 (volume 50%)` (A17): SDL stream gain, volume squared |
+| Mute | kept | from settings.toml: `gain 0.0000 (volume 100%, muted)` (C01). (`NFSMW_MUTE=1` opens no device at all) |
+| Mute in Background | kept | focus lost / gained: `gain 0.0000 (... muted in the background)` then `gain 0.2500` (A17) |
+| Stick Deadzone | kept | virtual pad LX 0.10 -> game 712 at 8%, 0 at 20%; 0.30 -> 7835 / 4095 (C04, C05) |
+| Trigger Deadzone | kept | RT 0.05 -> game 8 at 2%, 0 at 10%; 0.20 -> 47 / 28 (C04, C05) |
+| Vibration | kept | code only: the game calls `XamInputSetState` (2 sites), `hid/input.cpp` passes it on or stops it; no rumble came up in the tested scenes |
+| Controls (24 rows) | kept, reworded | `hid/key_map.h` reads them every frame; NFS wording ("Gas", "Brake and reverse", "Steer") replaced by the Xbox control's name: the game's own button roles weren't confirmed from its data |
+| Asynchronous Shaders | **removed** (stays On) | 0 draws skipped (`[pipelines]` lines) On or Off over 2 min of play with an empty pipeline cache: pipelines are built behind loading screens, where it waits anyway (B01, B05) |
+| Performance Overlay | kept | `ev/perf-overlay-crop.png` (A16) |
+| Save Bug Report | kept | zip with README, system.txt, settings.toml, this session's log, screenshot (D01); home paths written as `~` (paths outside HOME, such as the game folder in a dev run, stay) |
+| Wheel page | **removed** | NFS steering wheel; the page no longer shows |
+| About text | fixed | "Not affiliated with Warner Bros., Electronic Arts or Microsoft" (was "Electronic Arts or Valve") |
+
+Removed rows are hidden and forced to their defaults (`hidden`/`forced` in the table, `tests/settings_offered_test.cpp`),
+so an old settings.toml keeps its values without effect. Every shown row's description ends with "Applies
+immediately." (all are live); the test checks that and that no description keeps NFS wording. Menu after the change:
+`ev/overlay-pages-after.png` (D01), `ev/overlay-final-*.png` (D03).
+
+## 8. Next
 
 1. Build and boot with `NFSMW_GAME_DIR=$PWD/game-hp5/files`; fix boot blockers one log line at a time
    (`NFSMW_STUB_CONTINUE=1` to go past unimplemented imports).

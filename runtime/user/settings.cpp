@@ -145,6 +145,10 @@ namespace settings
         // EDR; Paper White applies to HDR10 alone.
         constexpr bool kAspectHidden = true;
         constexpr bool kHdrEncodingHidden = true;
+        // Asynchronous Shaders: no draw was ever skipped in the measured
+        // play, On or Off (pipelines are built behind loading screens, where
+        // it waits for them either way): it stays On, the runtime's default.
+        constexpr bool kAsyncShadersHidden = true;
 
         // HDR Output: on a Mac (EDR, or HDR10) and on Linux, SteamOS and
         // Windows (HDR10, where the system is in HDR: the presenter offers
@@ -529,7 +533,7 @@ namespace settings
             KeyOption(Id::KeyRightStickClick, "right_stick_click", "Right Stick Click", "The key that presses the right stick in (RS). Applies immediately.", "c"),
             KeyOption2(Id::KeyRightStickClick2, "right_stick_click_2", "Right Stick Click", "none"),
             // Advanced
-            { .id = Id::AsyncShaders, .category = Category::Advanced, .type = Type::Bool, .apply = Apply::Live,
+            { .id = Id::AsyncShaders, .category = Category::Advanced, .type = Type::Bool, .apply = Apply::Live, .hidden = kAsyncShadersHidden, .forced = kAsyncShadersHidden,
               .table = "advanced", .key = "async_shaders", .label = "Asynchronous Shaders",
               .description = "While a new shader is being prepared, skip that object for a frame or two instead of pausing the game (a stutter). Applies immediately.",
               .env = "NFSMW_ASYNC_PIPELINES", .defaultValue = 1 },

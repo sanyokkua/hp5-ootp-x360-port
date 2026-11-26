@@ -3,7 +3,10 @@
 // The options this game's build doesn't offer (user/settings.cpp, linked as
 // the game links it): Cooler Colors and Shadow Resolution are hidden and
 // forced to their defaults, Off and 1x, whatever settings.toml or the
-// environment hold; the stored values are kept and saved as they were. The
+// environment hold; the stored values are kept and saved as they were. Harry
+// Potter's settings audit took out Aspect Ratio, HDR Format, HDR Paper White
+// and Asynchronous Shaders the same way, and every row the menu shows ends
+// its description with when it applies. The
 // arguments: a scratch folder (settings.toml is written there), then
 // renderer.cpp, presenter.cpp and system_info.cpp, read to check that the
 // renderer keeps the shadow map at 1x, the presenter keeps Cooler Colors off,
@@ -92,12 +95,13 @@ int main(int argc, char** argv)
     CHECK(shadows.hidden == kCarbon && shadows.forced == kCarbon, "Shadow Resolution: hidden %d, forced %d", shadows.hidden, shadows.forced);
     // Harry Potter's settings audit (docs/PORTING.md) took out three more:
     // Aspect Ratio (no view hooks: both choices showed 16:9 with bars), HDR
-    // Format and HDR Paper White (a Mac uses Extended Linear). Only these are
+    // Format and HDR Paper White (a Mac uses Extended Linear), Asynchronous
+    // Shaders (no draw skipped either way; stays On). Only these are
     // forced (the other hidden rows, the window's size and the wheel's
     // calibration, are this build's own state).
     auto offeredOut = [](Id id) {
         return id == Id::CoolerColors || id == Id::ShadowResolution || id == Id::AspectRatio || id == Id::HdrFormat ||
-            id == Id::HdrPaperWhite;
+            id == Id::HdrPaperWhite || id == Id::AsyncShaders;
     };
     for (const settings::Option& o : settings::Options())
     {

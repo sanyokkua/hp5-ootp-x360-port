@@ -287,7 +287,49 @@ so an old settings.toml keeps its values without effect. Every shown row's descr
 immediately." (all are live); the test checks that and that no description keeps NFS wording. Menu after the change:
 `ev/overlay-pages-after.png` (D01), `ev/overlay-final-*.png` (D03).
 
-## 8. Next
+## 8. Renderer: one-frame vertex explosions (the write watch's open host pages)
+
+Symptom (play-test at 60 fps, 3x): once or twice an hour, for one frame, a character near the camera (Harry) turned into
+huge streaks radiating from one point. The owner's 9-minute recording has one (scanned with ffmpeg at 160x100: one
+frame that differs from both neighbours while they agree, score 23; movie flashes score 2-8).
+
+Cause: the write watch (`kernel/write_watch.cpp`) keeps the GPU's ordering where the guest reuses memory early (fences
+are published when the command processor reaches them, before the Mac GPU has run the draws): pages a recorded draw
+reads are write-protected, and a CPU store waits for that submission. Protection is per host page (16 KB on Apple, four
+guest pages). A store to one guest page whose neighbour still had a pending GPU read **opened the whole host page until
+the next Rearm** (a command-processor submit): the guest's later stores to the neighbour went unseen while the GPU
+still had to read it. OotP's vertex buffers sit next to CPU-written data, so a draw sometimes read half-rewritten
+vertex data.
+
+Evidence (`NFSMW_GUARD_RACE=1`, new: hashes each guest page with a GPU read pending when its host page is opened, and
+again at the Rearm; `NFSMW_GLITCH_WATCH=1`, new: a 32x18 luma grid of every presented frame, logging frames that differ
+from both neighbours). Same save and walk script (common room, 60 fps, 3x, ~18,000 frames):
+- before: 1,579 guest pages changed while their GPU read was still pending (414 frames with vertex data), and 11
+  gameplay glitches (scores 6-47, one or two frames); **every one** within two frames of a vertex race (chance
+  alignment ~1e-8);
+- after: 0 vertex races, 0 gameplay glitches (only the loading-screen flash both runs have), 53.8 fps against 52.7,
+  guard stalls unchanged (0.06 a frame, 0.65 ms).
+
+Fix (`WaitForNeighbours`): before a store opens a host page, it waits for the GPU reads of the page's other guest pages
+(not texture untiles: those are already waited for and compared by the snapshot code; not GPU writes: their rule is
+unchanged); under the lock it checks again (the command processor may have guarded one meanwhile). Each wait is bounded
+like an untile wait (100 ms, at most 4 rounds; the storing thread may hold what the command processor needs before it
+submits), after which the page opens as before. `BeforeHostWrite` (file reads into guest memory) waits the same way.
+`NFSMW_GUARD_NEIGHBOURS=0` restores the old behaviour (A/B). `tests/write_watch_test.cpp` now expects the wait (its
+cases fail with `NFSMW_GUARD_NEIGHBOURS=0`).
+
+Not the cause (checked): `SB_GUEST_TSO` is on for `ppc-hp5`; shader constants (also `LOAD_ALU_CONSTANT`) are copied
+when the command processor reads them; small and dynamic vertex ranges are copied into the ring.
+
+Left: untile reads of textures next to CPU-written data still change while open (~1,000 in the run); the snapshot
+compare marks them and the texture reloads, nothing visible was found.
+
+Why only at 60 fps: the same run at 30 fps with the old behaviour (`NFSMW_GUARD_NEIGHBOURS=0`, ~11,000 frames) had
+vertex races in 4 frames (414 at 60) and no glitch: at 30 the GPU is done long before the guest rewrites the
+neighbouring memory. The bug is older than the 60 fps option (every SpeedBreaker port on Apple has 16 KB pages); 60 fps
+made the window ~100 times more likely.
+
+## 9. Next
 
 1. Build and boot with `NFSMW_GAME_DIR=$PWD/game-hp5/files`; fix boot blockers one log line at a time
    (`NFSMW_STUB_CONTINUE=1` to go past unimplemented imports).

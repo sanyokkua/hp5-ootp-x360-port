@@ -3,7 +3,7 @@
 *Harry Potter and the Order of the Phoenix* (EA UK / Electronic Arts, 2007), the Xbox 360 version, being ported to run
 natively on Apple Silicon Macs.
 
-**Status: in development (0.0.1, unreleased).** The runtime builds; the game does not boot yet. There is no download.
+**Status: in development (0.0.1, unreleased).** Plays from a new game through Little Whinging and Grimmauld Place; Hogwarts is being checked. There is no download yet.
 
 ## What it is
 

@@ -402,6 +402,5 @@ connected, so the controller path was not exercised by this run (the dev runs ha
 - Vibration: passed on to the controller, but no tested scene asked for it.
 - The front buffer is 1280x736 and is shown whole (2504x1440 in a 2560x1440 window: 28-px bars at the sides). Check what
   the console's scaler shows (720 rows cropped or scaled) before calling it right.
-- Check for Updates stays hidden (`SB_HAS_RELEASES 0`) until the GitHub repository exists.
 - Backport candidates for the NFS Xbox 360 ports: XenonRecomp 0012-0014, the drawn-clear propagation (section 4), the
   write watch's neighbouring pages (section 8), the edge snap (section 9).

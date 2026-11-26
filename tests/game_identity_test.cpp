@@ -53,7 +53,7 @@ namespace
     {
         CHECK(std::string_view(SB_APP_NAME) == "Harry Potter and the Order of the Phoenix", "%s", SB_APP_NAME);
         CHECK(std::string_view(SB_GAME_NAME) == "Harry Potter and the Order of the Phoenix", "%s", SB_GAME_NAME);
-        CHECK(SB_HAS_RELEASES == 0, "no releases yet: Check for Updates hidden");
+        CHECK(SB_HAS_RELEASES == 1, "Check for Updates asks the GitHub releases");
         CHECK(std::string_view(SB_FILE_PREFIX) == "hp5-ootp", "%s", SB_FILE_PREFIX);
         CHECK(std::string_view(install::kPickedSubfolder) == "Order of the Phoenix Game", "%s", install::kPickedSubfolder);
         CHECK(std::string_view(SB_GAME_SUPPORTED_DISC).find("USA Xbox 360 release") != std::string_view::npos, "%s",

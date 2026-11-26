@@ -33,9 +33,8 @@
 // SB_WINDOWS_LOGS is where Windows' message boxes say the log is (the data
 // folder of user/paths.h kUserFolderName, as %LOCALAPPDATA% shows it).
 // SB_GAME=hp5 (the only game of this repository): Harry Potter and the
-// Order of the Phoenix, the USA Xbox 360 release (title 45410819). No
-// published releases yet: Check for Updates stays hidden (SB_HAS_RELEASES 0).
-#define SB_HAS_RELEASES 0
+// Order of the Phoenix, the USA Xbox 360 release (title 45410819). Check
+// for Updates asks SB_GITHUB_REPO's releases (SB_HAS_RELEASES, below).
 #define SB_GAME_TITLE "HP: Order of the Phoenix"
 #define SB_GAME_NAME "Harry Potter and the Order of the Phoenix"
 #define SB_GAME_RELEASE "the USA Xbox 360 release"

@@ -421,3 +421,27 @@ frames at 20/46/80/100/120/140/155 s: Continue from the Grimmauld save (title, m
 levitation tutorial) and a new game (logos, Little Whinging, the swing, the underpass, the dementors). Same scenes, no new
 artefacts, 30.0 fps, no crash or hang report; differences are timing only (one run reached the cut into the underpass at
 140 s; captures every 1-3 s from 130 to 150 s match in both builds, the cut included).
+
+**Third fix, predicated tiles** (HBP commit "Draw predicated draws of every tile in the untiled tile";
+`gpu/tile_predicate.h`, the predicate check in `command_processor.cpp`, `renderer::DrawsEveryTile`,
+`tests/tile_predicate_test.cpp`): where the renderer draws predicated tiling untiled, a scene draw whose bin mask
+selects only a later tile runs in tile 0 (HBP gave each draw the mask of the tiles it touches; right-half-only draws
+were never drawn). **OotP is not affected:** a temporary log of every predicated packet (mask, select, opcode) over the
+Grimmauld Continue run and the new-game run into the Little Whinging underpass (about 300 s, menus, cutscenes and
+gameplay) saw only mask `0xffffffff` with select `0xffffffff` (DRAW_INDX x1.19 M, 0x3c x39 k, 0x36 x13 k), all run: OotP
+predicates nothing per tile. Backported anyway (the rule only adds draws a mask would have skipped).
+
+## 13. Release 0.1.1 (prepared 2026-11-27, not published)
+
+The three Half-Blood Prince fixes (section 12); VERSION 0.1.1, CHANGELOG in player words, README.
+- ctest 84/84 at `-j3` (M1 Pro).
+- A/B, the 0.1.0 tree with the first two fixes against the one with all three, Grimmauld Continue at 30 and at 60 fps
+  (`NFSMW_GAMEPLAY_FPS=60`), frames at 20-155 s: same scenes, no artefacts, differences are fade timing only. 30.0 fps;
+  at 60 both builds dipped to 40-55 fps in the same stretch of the tutorial while another port's game ran on the same
+  GPU (GPU busy 16-25 ms in both): not a difference between the builds, not measured alone.
+- `tools/make_dmg.sh` (52 s): `Harry-Potter-Order-of-the-Phoenix-0.1.1.dmg`, 12.5 MB, SHA-256 a228383f...b3b0e0, and the
+  LGPL source archive (10.6 MB); `bash tests/dmg_no_game_code.sh` PASS (718 files, 181 known hashes, 1024 code windows;
+  at most 2 recompiled names in a file); `tools/smoke.sh 60 build/kit/runtime/hpootp` OK (v0.1.1 2e2fae9);
+  `tools/publish_check.sh` PASS (1436 files).
+- Not done: the clean install from the mounted DMG and the installed app's first launch (section 10's steps), push,
+  tag and GitHub release (the owner's approval).

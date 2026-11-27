@@ -3,7 +3,7 @@
 *Harry Potter and the Order of the Phoenix* (EA UK / Electronic Arts, 2007), the Xbox 360 version, ported to run natively
 on Apple Silicon Macs.
 
-**Version 0.1.0.** Plays from a new game through the logos and movies, Little Whinging, the dementors and the Patronus
+**Version 0.1.1.** Plays from a new game through the logos and movies, Little Whinging, the dementors and the Patronus
 lesson, Grimmauld Place and into Hogwarts (the courtyard and the Gryffindor common room), with saving and Continue. It
 runs at the game's own 30 fps or at 60 fps in levels, at up to 3x the console's resolution, with the game's own movies,
 music and speech. The first Harry Potter port of this series from the Xbox 360, and the first on the SpeedBreaker

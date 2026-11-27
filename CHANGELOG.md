@@ -3,12 +3,18 @@
 What changed in each version of the Harry Potter and the Order of the Phoenix port, newest first. The game shows a
 version's entry once, the first time that version starts (it is built into the game).
 
-## Unreleased
+## v0.1.1 (2026-11-27)
 
-- Runtime fixes found while porting Half-Blood Prince (no change seen in Order of the Phoenix): a released semaphore or
-  auto-reset event now goes to the threads already waiting, oldest first, as on the console; Direct3D rectangle lists
-  with the right angle at the second corner are drawn whole, and a drawn clear stays inside the EDRAM the console's
-  could reach.
+Fixes found while porting *Harry Potter and the Half-Blood Prince* to the same runtime. Order of the Phoenix looks and
+plays the same with them (checked from Little Whinging to Grimmauld Place at 30 and 60 fps); they guard against the
+same faults showing up in scenes not played yet.
+
+- No more risk of the game freezing when two of its threads wait for the same signal: the one waiting longest now gets
+  it first, as on the console.
+- Screen clears and copies drawn with their corners in either order now cover the whole picture (Half-Blood Prince
+  showed old images through part of the screen).
+- Objects drawn only in the right half of the screen are no longer lost (Half-Blood Prince's models blinked out and
+  showed the sky through).
 
 ## v0.1.0 (2026-11-26)
 

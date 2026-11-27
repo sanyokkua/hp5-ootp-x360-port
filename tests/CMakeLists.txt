@@ -120,6 +120,9 @@ sb_test(pipeline_cache_header_test)
 # the 2 s after a loading screen: two long frames at most on a cold cache
 # (gpu/pipeline_wait_budget.h, header only).
 sb_test(pipeline_wait_budget_test)
+# The file of pipelines seen that the renderer compiles again at boot
+# (gpu/pipeline_list.h, header only): round trip, foreign and damaged files.
+sb_test(pipeline_list_test)
 sb_test(picture_fit_test SOURCES ${RT}/video/picture_fit.cpp)
 # GitHub #34's native rows and columns (video::NativeShape, AutoNativeScale):
 # a Steam Deck's 1280x800 at 1x renders 1280x800, 16:9 pictures keep their

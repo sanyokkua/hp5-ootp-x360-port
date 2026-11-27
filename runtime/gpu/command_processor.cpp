@@ -19,6 +19,7 @@
 #include "renderer.h"
 #include "gpu_clock.h"
 #include "zpd_report.h"
+#include "tile_predicate.h"
 #include <kernel/write_watch.h>
 #include <debug/timeline.h>
 #include <report/report.h>
@@ -444,10 +445,18 @@ namespace gpu
             uint32_t opcode = (packet >> 8) & 0x7F;
             uint32_t count = ((packet >> 16) & 0x3FFF) + 1;
 
-            if ((packet & 1) && ((s_binSelect & s_binMask) == 0 || opcode == PM4_XE_SWAP))
+            if (packet & 1)
             {
-                r.Skip(count);  // predicated packet that doesn't apply
-                return true;
+                // A predicated packet: runs in the tiles its bin mask selects;
+                // untiled, a scene draw in any tile runs in the tile drawn
+                // (gpu/tile_predicate.h).
+                const bool draw = opcode == PM4_DRAW_INDX || opcode == PM4_DRAW_INDX_2;
+                if (opcode == PM4_XE_SWAP ||
+                    !tile_predicate::Runs(s_binMask, s_binSelect, draw, draw && renderer::DrawsEveryTile()))
+                {
+                    r.Skip(count);  // predicated packet that doesn't apply
+                    return true;
+                }
             }
 
             auto compare = [](uint32_t func, uint32_t value, uint32_t ref) {

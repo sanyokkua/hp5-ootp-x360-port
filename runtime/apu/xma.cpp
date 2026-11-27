@@ -208,6 +208,7 @@ namespace
             blockWhileInUse = 0, seeks = 0, loopData = 0;
         // Register writes (XmaWriteRegister): per-context kick, lock and clear bits.
         uint32_t kicks = 0, locks = 0, clears = 0;
+        uint64_t kickNs = 0;  // time in the kicks' passes
     };
     XmaStats s_stats;
     uint32_t s_contextArray = 0;  // guest address of the 320-context array
@@ -778,13 +779,13 @@ namespace
         }
         fprintf(stderr, "[xma] stats: %llu frames (%llu silent, %llu skipped), %llu loops, %llu ring-full, %llu starved (%llu undone), %llu split-frame waits | "
             "contexts: %u allocated, %u with input, %u output valid, %u unread | calls: %u create %u release %u init %u enable %u disable "
-            "%u input-valid %u output-valid %u block %u seek %u loop | registers: %u kick %u lock %u clear\n",
+            "%u input-valid %u output-valid %u block %u seek %u loop | registers: %u kick (%.1f ms) %u lock %u clear\n",
             (unsigned long long)s_stats.frames, (unsigned long long)s_stats.silentFrames, (unsigned long long)s_stats.skipped,
             (unsigned long long)s_stats.loops, (unsigned long long)s_stats.ringFull, (unsigned long long)s_stats.starved,
             (unsigned long long)s_stats.unstarved, (unsigned long long)s_stats.stalls,
             allocated, withInput, outValid, outPending, s_stats.creates, s_stats.releases, s_stats.inits, s_stats.enables,
             s_stats.disables, s_stats.inputValid, s_stats.outputValid, s_stats.blockWhileInUse, s_stats.seeks, s_stats.loopData,
-            s_stats.kicks, s_stats.locks, s_stats.clears);
+            s_stats.kicks, double(s_stats.kickNs) / 1e6, s_stats.locks, s_stats.clears);
         s_stats = {};
     }
 
@@ -1126,11 +1127,15 @@ void XmaWriteRegister(uint32_t address, uint32_t value)
         switch (write.command)
         {
         case xma::Command::Kick:
+        {
             // As XMAEnableContext: one pass, now (XAudio reads the context
             // back on its next pass).
             s_stats.kicks++;
+            auto start = std::chrono::steady_clock::now();
             Service(index, false);
+            s_stats.kickNs += uint64_t(std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - start).count());
             break;
+        }
         case xma::Command::Lock:
             s_stats.locks++;  // passes run on the kick, under s_mutex: none to wait out
             break;

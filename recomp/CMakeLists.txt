@@ -31,12 +31,13 @@ if(SB_GUEST_TSO AND NOT SB_MSVC_FRONTEND)
     target_compile_options(NfsmwRecompLib BEFORE PRIVATE "SHELL:-include \"${ROOT}/runtime/cpu/guest_tso.h\"")
 endif()
 if(SB_MSVC_FRONTEND)
-    # clang-cl has no -include: /FI, in the same order. The third, on
+    # clang-cl has no -include: /FI, in the same order. The last, on
     # Windows only, aligns the guest's jmp_bufs for the CRT's setjmp
     # (runtime/platform/win32/guest_setjmp.h).
     target_compile_options(NfsmwRecompLib PRIVATE
         "/FI${ROOT}/runtime/cpu/indirect.h"
         "/FI${ROOT}/runtime/cpu/guest_time.h"
+        "/FI${ROOT}/runtime/cpu/guest_mmio.h"
         "/FI${ROOT}/runtime/platform/win32/guest_setjmp.h")
 else()
     target_compile_options(NfsmwRecompLib PRIVATE
@@ -44,7 +45,9 @@ else()
         # -include with its file (CMake drops a repeated plain -include).
         "SHELL:-include \"${ROOT}/runtime/cpu/indirect.h\""
         # mftb reads the game's clock, which stands still while it's suspended.
-        "SHELL:-include \"${ROOT}/runtime/cpu/guest_time.h\"")
+        "SHELL:-include \"${ROOT}/runtime/cpu/guest_time.h\""
+        # MMIO stores (after eieio) to the XMA registers reach the decoder.
+        "SHELL:-include \"${ROOT}/runtime/cpu/guest_mmio.h\"")
 endif()
 if(CMAKE_SYSTEM_PROCESSOR MATCHES "x86_64|AMD64")
     if(SB_MSVC_FRONTEND)

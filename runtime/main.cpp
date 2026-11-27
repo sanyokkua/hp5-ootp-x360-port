@@ -16,6 +16,7 @@
 #include "kernel/write_watch.h"
 #include "kernel/dispatcher.h"
 #include "cpu/guest_time.h"
+#include <apu/audio.h>
 #include <video/presenter.h>
 #include <debug/frame_tap.h>
 #include <gpu/renderer.h>
@@ -668,6 +669,7 @@ int main(int argc, char** argv)
     report::LogSystemSummary();
 
     g_userHeap.Init();
+    XmaInit();
     module::Initialize(file, uint32_t(image.base), image.size, uint32_t(image.entry_point));
     WireImports(file);
 

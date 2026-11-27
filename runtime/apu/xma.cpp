@@ -41,6 +41,7 @@
 #include <kernel/function.h>
 #include <kernel/vmem.h>
 #include <cpu/guest_thread.h>
+#include <apu/xma_registers.h>
 
 extern "C"
 {
@@ -168,6 +169,10 @@ namespace
         // read offset it moved the write offset to.
         bool starvedFake = false;
         uint32_t starvedRealWrite = 0, starvedRead = 0;
+        // The read offset the last pass stored: a different one at the next
+        // kick is a seek (or a new stream), and the rest of the current
+        // frame is dropped, as Xenia's Work() does.
+        uint32_t storedReadOffset = UINT32_MAX;
         uint64_t frames = 0;
     };
 
@@ -201,6 +206,8 @@ namespace
         // API calls in the window
         uint32_t creates = 0, releases = 0, inits = 0, enables = 0, disables = 0, inputValid = 0, outputValid = 0,
             blockWhileInUse = 0, seeks = 0, loopData = 0;
+        // Register writes (XmaWriteRegister): per-context kick, lock and clear bits.
+        uint32_t kicks = 0, locks = 0, clears = 0;
     };
     XmaStats s_stats;
     uint32_t s_contextArray = 0;  // guest address of the 320-context array
@@ -240,6 +247,7 @@ namespace
         st.frameBlocks = st.frameBlocksLeft = st.frameLimitBlocks = 0;
         st.loopStartSkipPending = false;
         st.starvedFake = false;
+        st.storedReadOffset = UINT32_MAX;
     }
 
     void FreeDecoder(HostState& st)
@@ -629,12 +637,22 @@ namespace
         fresh.Store(guest);
     }
 
-    // Xenia's Work(): the pass for an XMAEnableContext kick.
-    void Service(uint32_t index)
+    // Xenia's Work(): the pass for a kick. fakeStarvedFull: the XMA* API
+    // players' starved-ring fake below (EA's players, through
+    // XMAEnableContext); XAudio's kicks through the register (XmaWriteRegister)
+    // get Xenia's behaviour, which leaves an unread ring as it is.
+    void Service(uint32_t index, bool fakeStarvedFull)
     {
         HostState& st = s_state[index];
         void* guest = g_memory.Translate(s_contextArray + index * 64);
         XmaContextData c = XmaContextData::Load(guest);
+        if (st.storedReadOffset != UINT32_MAX && c.input_buffer_read_offset != st.storedReadOffset)
+        {
+            // Seeked or restarted since the last pass: the frame in progress
+            // belongs to the old position.
+            st.frameBlocks = st.frameBlocksLeft = st.frameLimitBlocks = 0;
+            st.loopStartSkipPending = false;
+        }
         if (st.starvedFake && (c.input_buffer_0_valid || c.input_buffer_1_valid))
         {
             // New input after a starved pass faked a full ring. If the game
@@ -692,7 +710,7 @@ namespace
 
         if (inputAtStart || wrote)
             c.output_buffer_write_offset = w;
-        else if (c.output_buffer_write_offset != c.output_buffer_read_offset)
+        else if (fakeStarvedFull && c.output_buffer_write_offset != c.output_buffer_read_offset)
         {
             // Starved: NFSMW detects a stalled voice by write == read.
             if (!st.starvedFake)
@@ -711,6 +729,7 @@ namespace
             s_stats.ringFull++;
         }
         StoreMerged(guest, c, initial);
+        st.storedReadOffset = c.input_buffer_read_offset;
     }
 
     // NFSMW_XMA_LOG=1: every 2 s, the state of each allocated context.
@@ -759,12 +778,13 @@ namespace
         }
         fprintf(stderr, "[xma] stats: %llu frames (%llu silent, %llu skipped), %llu loops, %llu ring-full, %llu starved (%llu undone), %llu split-frame waits | "
             "contexts: %u allocated, %u with input, %u output valid, %u unread | calls: %u create %u release %u init %u enable %u disable "
-            "%u input-valid %u output-valid %u block %u seek %u loop\n",
+            "%u input-valid %u output-valid %u block %u seek %u loop | registers: %u kick %u lock %u clear\n",
             (unsigned long long)s_stats.frames, (unsigned long long)s_stats.silentFrames, (unsigned long long)s_stats.skipped,
             (unsigned long long)s_stats.loops, (unsigned long long)s_stats.ringFull, (unsigned long long)s_stats.starved,
             (unsigned long long)s_stats.unstarved, (unsigned long long)s_stats.stalls,
             allocated, withInput, outValid, outPending, s_stats.creates, s_stats.releases, s_stats.inits, s_stats.enables,
-            s_stats.disables, s_stats.inputValid, s_stats.outputValid, s_stats.blockWhileInUse, s_stats.seeks, s_stats.loopData);
+            s_stats.disables, s_stats.inputValid, s_stats.outputValid, s_stats.blockWhileInUse, s_stats.seeks, s_stats.loopData,
+            s_stats.kicks, s_stats.locks, s_stats.clears);
         s_stats = {};
     }
 
@@ -817,6 +837,40 @@ namespace
             uint32_t(c.loop_subframe_skip), uint32_t(c.input_buffer_0_packet_count), uint32_t(c.input_buffer_read_offset));
     }
 
+    // The context array, made by XmaInit (or the first XMACreateContext),
+    // under s_mutex. Its physical address is in xma::kContextArrayAddress,
+    // where XAudio reads it (lwbrx: the register holds it little-endian) to
+    // turn a context pointer into the index it kicks.
+    bool EnsureContextArray()
+    {
+        if (s_contextArray)
+            return true;
+        s_contextArray = vmem::Physical().Alloc(CONTEXT_COUNT * 64, 0x1000,
+            vmem::X_MEM_RESERVE | vmem::X_MEM_COMMIT, 0x04, true);
+        if (s_contextArray == 0)
+            return false;
+        uint32_t physical = MmGetPhysicalAddress(s_contextArray);
+        memcpy(g_memory.Translate(xma::RegisterAddress(xma::kContextArrayAddress)), &physical, 4);
+        return true;
+    }
+
+    // Xenia's XmaContext::Clear: no valid buffers, an empty ring, the read
+    // offset at the first payload, and a fresh decoder for the next stream.
+    void ClearContext(uint32_t index)
+    {
+        void* guest = g_memory.Translate(s_contextArray + index * 64);
+        XmaContextData c = XmaContextData::Load(guest);
+        c.input_buffer_0_valid = c.input_buffer_1_valid = 0;
+        c.output_buffer_valid = 0;
+        c.input_buffer_read_offset = HEADER_BITS;
+        c.output_buffer_read_offset = c.output_buffer_write_offset = 0;
+        c.Store(guest);
+        HostState& st = s_state[index];
+        ResetFrame(st);
+        if (st.decoder)
+            avcodec_flush_buffers(st.decoder);
+    }
+
     template<typename F>
     uint32_t WithContext(void* context, F&& f)
     {
@@ -832,13 +886,8 @@ uint32_t XMACreateContext(be<uint32_t>* contextOut)
 {
     std::lock_guard lock(s_mutex);
     s_stats.creates++;
-    if (s_contextArray == 0)
-    {
-        s_contextArray = vmem::Physical().Alloc(CONTEXT_COUNT * 64, 0x1000,
-            vmem::X_MEM_RESERVE | vmem::X_MEM_COMMIT, 0x04, true);
-        if (s_contextArray == 0)
-            return STATUS_NO_MEMORY;
-    }
+    if (!EnsureContextArray())
+        return STATUS_NO_MEMORY;
     for (uint32_t i = 0; i < CONTEXT_COUNT; i++)
     {
         if (!s_state[i].allocated)
@@ -1020,7 +1069,7 @@ uint32_t XMAEnableContext(void* context)
     // The hardware starts on the kick; the game's players poll for the result
     // right away, so the pass runs now.
     if (int i = ContextIndex(context); i >= 0)
-        Service(uint32_t(i));
+        Service(uint32_t(i), true);
     return 0;
 }
 
@@ -1045,6 +1094,54 @@ uint32_t XMABlockWhileInUse(void* context)
     s_stats.blockWhileInUse++;
     LogCall("XMABlockWhileInUse", context);
     return 0;
+}
+
+// The context array and its register, before the game reads it (main.cpp).
+void XmaInit()
+{
+    std::lock_guard lock(s_mutex);
+    if (!EnsureContextArray())
+        fprintf(stderr, "[xma] could not allocate the context array\n");
+}
+
+// A guest store to the XMA register file (cpu/guest_mmio.h), as Xenia's
+// XmaDecoder::WriteRegister. XAudio in DH1's XDK (11775) programs the
+// contexts in memory and kicks, locks and clears them here with a stwbrx of
+// the context bits (so `value` byte-swapped is the mask). Other registers
+// (0x601: 0x02000000 and 0x03000000 around XAudio's read-back pass, ignored
+// by Xenia too) just keep the value in memory.
+void XmaWriteRegister(uint32_t address, uint32_t value)
+{
+    const xma::RegisterWrite write = xma::DecodeWrite(address, value);
+    if (write.command == xma::Command::None)
+        return;
+    std::lock_guard lock(s_mutex);
+    if (s_contextArray == 0)
+        return;
+    for (uint32_t bit = 0; bit < 32; bit++)
+    {
+        uint32_t index = write.firstContext + bit;
+        if (!(write.mask & (1u << bit)) || index >= CONTEXT_COUNT || !s_state[index].allocated)
+            continue;
+        switch (write.command)
+        {
+        case xma::Command::Kick:
+            // As XMAEnableContext: one pass, now (XAudio reads the context
+            // back on its next pass).
+            s_stats.kicks++;
+            Service(index, false);
+            break;
+        case xma::Command::Lock:
+            s_stats.locks++;  // passes run on the kick, under s_mutex: none to wait out
+            break;
+        case xma::Command::Clear:
+            s_stats.clears++;
+            ClearContext(index);
+            break;
+        case xma::Command::None:
+            break;
+        }
+    }
 }
 
 GUEST_FUNCTION_HOOK(__imp__XMACreateContext, XMACreateContext);

@@ -31,3 +31,7 @@ namespace apu
     // last had sound, and the output device (GitHub issue #20).
     std::string DescribeState();
 }
+
+// apu/xma.cpp: the XMA context array, and its address in the XMA register
+// file, made before the game starts (XAudio reads the register at init).
+void XmaInit();

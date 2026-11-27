@@ -216,6 +216,10 @@ sb_test(present_schedule_test)
 # doesn't stop the game's sound (GitHub issue #20: the sound stopped for good,
 # then the game hung after the race), and a working one is followed as before.
 sb_test(audio_cadence_test)
+# XAudio's XMA register writes (apu/xma_registers.h, cpu/guest_mmio.h, header
+# only): the kick, lock and clear masks name the right contexts, and the
+# recompiled code's MMIO stores reach the decoder only for the XMA registers.
+sb_test(xma_registers_test)
 # The present waiter uses a swapchain only while it is the current one, and
 # none is destroyed under such a use (video/swapchain_use.h, header only):
 # fake swapchains destroyed and made again under a waiting thread; presenter.cpp

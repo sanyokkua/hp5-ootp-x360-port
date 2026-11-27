@@ -180,8 +180,10 @@ Function Function::Analyze(const void* code, size_t size, size_t base)
                 }
                 else if (op == PPC_OP_CTR)
                 {
-                    // 5th bit of BO tells cpu to ignore the counter, which is a blr/bctr otherwise it's conditional
-                    const bool conditional = !(PPC_BO(instruction) & 0x10);
+                    // Unconditional only when BO ignores both the condition (0x10)
+                    // and the counter (0x04): bdzlr/bdnzlr (BO 1a01t/1a00t) decrement
+                    // CTR and fall through when it isn't zero.
+                    const bool conditional = (PPC_BO(instruction) & 0x14) != 0x14;
                     if (conditional)
                     {
                         // right block's just going to return

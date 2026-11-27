@@ -3,6 +3,13 @@
 What changed in each version of the Harry Potter and the Order of the Phoenix port, newest first. The game shows a
 version's entry once, the first time that version starts (it is built into the game).
 
+## Unreleased
+
+- Runtime fixes found while porting Half-Blood Prince (no change seen in Order of the Phoenix): a released semaphore or
+  auto-reset event now goes to the threads already waiting, oldest first, as on the console; Direct3D rectangle lists
+  with the right angle at the second corner are drawn whole, and a drawn clear stays inside the EDRAM the console's
+  could reach.
+
 ## v0.1.0 (2026-11-26)
 
 First release: the USA Xbox 360 disc of *Harry Potter and the Order of the Phoenix*, translated and built on your Mac by

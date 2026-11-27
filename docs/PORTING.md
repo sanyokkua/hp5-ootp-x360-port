@@ -404,3 +404,20 @@ connected, so the controller path was not exercised by this run (the dev runs ha
   the console's scaler shows (720 rows cropped or scaled) before calling it right.
 - Backport candidates for the NFS Xbox 360 ports: XenonRecomp 0012-0014, the drawn-clear propagation (section 4), the
   write watch's neighbouring pages (section 8), the edge snap (section 9).
+
+## 12. Backports from Half-Blood Prince (2026-11-27)
+
+Two runtime-wide fixes from `hp6-hbp-x360-port` (its commits "Wait order: a release goes to the threads already waiting"
+and "Rectangle lists with the right angle at v1"), applied unchanged; HBP's EndTiling guard (`game/hp6/`) is not.
+- **Wait order** (`kernel/wait_queue.h`, `dispatcher.h/.cpp`, `tests/dispatcher_fifo_test.cpp`): a semaphore's count or
+  an auto-reset event's signal goes to the threads already waiting, oldest first, as the NT kernel hands it over inside
+  the release; before, the releasing thread could take it back (HBP's boot hang).
+- **Rectangle lists** (`gpu/rect_list.h`, the vertex shader's expansion, `draw_clear.h` `EdramBounds`,
+  `PropagateDrawClear`; `tests/rect_list_test.cpp`, `draw_clear_test.cpp`): either corner order (right angle at v0 or
+  v1) covers the rectangle, and a drawn clear is cut to the EDRAM the console's could reach. OotP's clears use v0.
+
+**Checked** (M1 Pro): ctest 83/83 at `-j3`. Scripted runs in throwaway HOMEs, the build before and after, presented
+frames at 20/46/80/100/120/140/155 s: Continue from the Grimmauld save (title, main menu, the Grimmauld cutscene, the
+levitation tutorial) and a new game (logos, Little Whinging, the swing, the underpass, the dementors). Same scenes, no new
+artefacts, 30.0 fps, no crash or hang report; differences are timing only (one run reached the cut into the underpass at
+140 s; captures every 1-3 s from 130 to 150 s match in both builds, the cut included).

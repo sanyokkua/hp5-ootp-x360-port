@@ -86,6 +86,10 @@ sb_test(texture_filters_test ARGS ${RT}/gpu/shader_translator.cpp ${RT}/gpu/rend
 # (gpu/rect_list.h, header only; Half-Blood Prince's scene clear left its
 # lower-left half); the shader is read to check it applies the rule.
 sb_test(rect_list_test ARGS ${RT}/gpu/shader_translator.cpp)
+# The display scaler's shape (gpu/scaler.h, header only): a front buffer the
+# scaler stretches (DH1's 1152x720 to 1280x720) is shown at the output's
+# shape; renderer.cpp is read to check it presents at it.
+sb_test(scaler_test ARGS ${RT}/gpu/renderer.cpp)
 # Predicated tiling drawn untiled (gpu/tile_predicate.h, header only): a draw
 # whose bin mask is only a later tile's runs in tile 0 (Half-Blood Prince's
 # right-half objects went missing); command_processor.cpp and renderer.cpp

@@ -78,6 +78,10 @@ sb_test(edge_bars_test)
 # at scaled resolutions (gpu/edge_snap.h, header only; OotP's line along the
 # top and left of black screens); the shader and renderer are read.
 sb_test(edge_snap_test ARGS ${RT}/gpu/shader_translator.cpp ${RT}/gpu/renderer.cpp)
+# A tfetch instruction's filters over the fetch constant's (gpu/texture_filters.h,
+# header only; as Xenia's sampler bindings); the shader and
+# renderer are read.
+sb_test(texture_filters_test ARGS ${RT}/gpu/shader_translator.cpp ${RT}/gpu/renderer.cpp)
 # Rectangle lists in either Direct3D corner order cover their rectangle
 # (gpu/rect_list.h, header only; Half-Blood Prince's scene clear left its
 # lower-left half); the shader is read to check it applies the rule.

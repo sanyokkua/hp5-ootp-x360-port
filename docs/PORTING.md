@@ -431,7 +431,7 @@ Grimmauld Continue run and the new-game run into the Little Whinging underpass (
 gameplay) saw only mask `0xffffffff` with select `0xffffffff` (DRAW_INDX x1.19 M, 0x3c x39 k, 0x36 x13 k), all run: OotP
 predicates nothing per tile. Backported anyway (the rule only adds draws a mask would have skipped).
 
-## 13. Release 0.1.1 (prepared 2026-11-27, not published)
+## 13. Release 0.1.1 (2026-11-27)
 
 The three Half-Blood Prince fixes (section 12); VERSION 0.1.1, CHANGELOG in player words, README.
 - ctest 84/84 at `-j3` (M1 Pro).
@@ -448,4 +448,4 @@ The three Half-Blood Prince fixes (section 12); VERSION 0.1.1, CHANGELOG in play
   installed app PASS. The installed app started from its player folder with the Grimmauld save, Continue, 120 s:
   `[build]` v0.1.1 (2e2fae9), sound on the built-in speakers, the Grimmauld scene (Harry, Sirius, Ginny at the family
   tree) at 30.0 fps in play (the title and menus at 60), no crash or hang report.
-- Not done: push, tag and GitHub release (the owner's approval).
+- Published 2026-11-27 as `v0.1.1` (short release notes: only what changed for the player).

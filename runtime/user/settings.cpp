@@ -146,8 +146,9 @@ namespace settings
         constexpr bool kAspectHidden = true;
         constexpr bool kHdrEncodingHidden = true;
         // Asynchronous Shaders: no draw was ever skipped in the measured
-        // play, On or Off (pipelines are built behind loading screens, where
-        // it waits for them either way): it stays On, the runtime's default.
+        // play, On or Off (pipelines are built behind loading screens): it
+        // stays On, the runtime's default. Off waits for every pipeline in
+        // full: 9 s at the road chase's first frame on a cold cache.
         constexpr bool kAsyncShadersHidden = true;
 
         // HDR Output: on a Mac (EDR, or HDR10) and on Linux, SteamOS and

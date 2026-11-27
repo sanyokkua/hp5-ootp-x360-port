@@ -443,5 +443,9 @@ The three Half-Blood Prince fixes (section 12); VERSION 0.1.1, CHANGELOG in play
   LGPL source archive (10.6 MB); `bash tests/dmg_no_game_code.sh` PASS (718 files, 181 known hashes, 1024 code windows;
   at most 2 recompiled names in a file); `tools/smoke.sh 60 build/kit/runtime/hpootp` OK (v0.1.1 2e2fae9);
   `tools/publish_check.sh` PASS (1436 files).
-- Not done: the clean install from the mounted DMG and the installed app's first launch (section 10's steps), push,
-  tag and GitHub release (the owner's approval).
+- Clean install from the mounted DMG (throwaway HOME, `HP5_NO_UI=1 HP5_IMPORT_ISO=... HP5_INSTALL_DIR=...`): **83 s**
+  while other ports' builds ran (disc import and check, XenonRecomp, compile, link, icon); `check_app.py` on the
+  installed app PASS. The installed app started from its player folder with the Grimmauld save, Continue, 120 s:
+  `[build]` v0.1.1 (2e2fae9), sound on the built-in speakers, the Grimmauld scene (Harry, Sirius, Ginny at the family
+  tree) at 30.0 fps in play (the title and menus at 60), no crash or hang report.
+- Not done: push, tag and GitHub release (the owner's approval).

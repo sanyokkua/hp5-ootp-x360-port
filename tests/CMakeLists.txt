@@ -82,6 +82,10 @@ sb_test(edge_snap_test ARGS ${RT}/gpu/shader_translator.cpp ${RT}/gpu/renderer.c
 # header only; as Xenia's sampler bindings); the shader and
 # renderer are read.
 sb_test(texture_filters_test ARGS ${RT}/gpu/shader_translator.cpp ${RT}/gpu/renderer.cpp)
+# Pixel parameter generation (gpu/param_gen.h, header only): vPos and VFACE in
+# the register SQ_CONTEXT_MISC names (DH1's lit passes at the Burrow read it;
+# light spots and shadows slid with the camera); the shader and renderer are read.
+sb_test(param_gen_test ARGS ${RT}/gpu/shader_translator.cpp ${RT}/gpu/renderer.cpp)
 # Rectangle lists in either Direct3D corner order cover their rectangle
 # (gpu/rect_list.h, header only; Half-Blood Prince's scene clear left its
 # lower-left half); the shader is read to check it applies the rule.

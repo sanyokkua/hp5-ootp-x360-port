@@ -3,6 +3,11 @@
 What changed in each version of the Harry Potter and the Order of the Phoenix port, newest first. The game shows a
 version's entry once, the first time that version starts (it is built into the game).
 
+## v0.1.3
+
+- Updated the port's runtime to the latest version (from the Deathly Hallows - Part 2 port) for better stability. No
+  visible changes in the game.
+
 ## v0.1.2
 
 - The picture now has the console's shape: it fills a 16:9 screen, without the thin bars at the sides.

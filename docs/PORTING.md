@@ -558,3 +558,14 @@ Hidden already (unchanged): Language, Smooth Motion, Cooler Colors, Shadow Resol
 Paper White, Asynchronous Shaders, Screen Resolution (iOS only), the wheel page. Descriptions read against OotP: none
 needed a change (Gameplay Frame Rate's "Needs Frame Rate at 60" names a row this build shows and is true: 30/60 gave
 30). Nothing changed in the code.
+
+## 18. Release 0.1.3 (prepared 2026-11-28)
+
+The DH2 backports and the overlay audit; VERSION 0.1.3, CHANGELOG in player words, README (c44cbd9).
+- `tools/make_dmg.sh` (237 s, under other agents' load): `Harry-Potter-Order-of-the-Phoenix-0.1.3.dmg`, 12.5 MB, SHA-256 7e4e2e3e...2f57d0, and the
+  LGPL source archive (11 MB, bbbd7ba2...b88e68). `tests/dmg_no_game_code.sh` PASS (720 files, 180 known hashes,
+  1024 code windows). `tools/publish_check.sh` PASS. ctest: all pass (`guest_time_test` and `swapchain_use_test`
+  failed once under `-j6` with a load average of ~15 and pass when run alone).
+- Clean install from the mounted DMG in a throwaway HOME (`HP5_NO_UI=1 HP5_IMPORT_ISO=... HP5_INSTALL_DIR=...`):
+  132 s. The installed app from its player folder with the common-room save, Continue, 140 s: `[build]` v0.1.3 (c44cbd9), the common room at 30.0 fps, no hang or crash report.
+  Install deleted after. Not pushed, not tagged.

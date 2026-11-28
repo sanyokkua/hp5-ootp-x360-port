@@ -515,3 +515,46 @@ behaves the same with the old answer); the GPU diagnostics (`NFSMW_DUMP_SHADERS`
 window pairs faster with it: no gain (slower in DH1 and HBP). Runs: new game (`12:START,36:START,40:START,50:A,60:DOWN,
 62:A,66-260/3:A`: autosave Yes, the intro, the underpass) 2 x 260 s and 175 s at 2x/60, no crash, no new log lines;
 the underpass at 150 s looks the same.
+
+## 17. Overlay audit (2026-11-28)
+
+Every row the overlay shows (47: Display 8, Graphics 6, Audio 3, Input 3, Controls 24, Advanced 3) re-checked on the
+dev build after the DH2 backports (M1 Pro, built-in 120 Hz screen, 2560x1440 window, throwaway HOME, the owner's
+common-room save copied in; other agents' games ran at the same time, load average 12-30). Rows were changed live
+through the overlay (`NFSMW_UI_KEYS`: F1, arrows, E for the next page, Shot) or by environment variable at launch.
+Picture rows: the game's own pause menu over the common room (Start, then F1), where the 3D scene stands still; each
+change is compared with the shot before it over the pixels left of the panel that are identical in all six baseline
+shots of that visit (96.5% of them; two baselines: 0.00% differ). Under the menu alone the common-room cutscene keeps
+animating (a moving portrait), so that scene wasn't used.
+
+| Row | How verified | Evidence | Verdict |
+|---|---|---|---|
+| Fullscreen | `NFSMW_FULLSCREEN=1` | `screen 1728x1117 (fullscreen)`, swapchain 3456x2104 against 2560x1440 | works |
+| V-Sync | `NFSMW_VSYNC=0` | `present mode IMMEDIATE (V-Sync off)` against `FIFO (V-Sync on)` | works |
+| Frame Rate | `NFSMW_FRAME_RATE` x `NFSMW_GAMEPLAY_FPS` in the common room | 30/30: 30.0 fps; 60/60: 60.0 (54-60 under load); 30/60: 30.0. It caps the rate: at 30 the game's 60 is held to 30, the game's own 30 stays 30 (not 15). Auto (drops to 30 when hot) not provoked | works |
+| Gameplay Frame Rate | same runs | 60.0 fps (world 120 frames, 80 without a step) against 30.0 (40 without a step) | works; "Needs Frame Rate at 60" is right here (Frame Rate is shown) |
+| Brightness | live 0 -> +5 -> 0 | tone line `128->154.6` at +5; luma 8.1 -> 18.1 (PSNR 27.4 dB), back to 0: identical | works |
+| Xbox 360 Display Gamma | live On -> Off -> On | luma 8.1 -> 11.0 (38.2 dB), `the game's ramp #2` (64->58.3) | works (small, as its help says) |
+| HDR Output | `NFSMW_HDR=1` | `HDR: Auto chose Extended Linear`, `swapchain: HDR (R16G16B16A16_SFLOAT, extended linear sRGB ...)` | works (needs an EDR display with headroom) |
+| HDR Strength | `NFSMW_HDR_STRENGTH=4x` | the display gave `up to 1.00x` headroom in this run, so no visible change; section 7 measured `peak 4.00x of HDR Strength 4x` | kept, unproven on this screen today |
+| Anti-Aliasing | live Off | 1.38% of the stable pixels change (56.4 dB) | works |
+| Upscaling | live Bilinear | `upscaling: bilinear, 2560x1472 -> 2560x1440`; 6.97% change | works |
+| Sharpening | live 0.30 -> 0.55 | 1.62% change (70.3 dB) | works |
+| Anisotropic Filtering | live Auto -> Off | 18.3% change (57.8 dB) | works |
+| Mipmaps | live Off, On | `mipmaps off: 51 textures dropped`; 22.2% change; On again restores | works |
+| Internal Resolution | live Auto -> 1x -> Auto | `2x2 -> 1x1 (1280x720, setting)`, 56.8% change; Auto again: identical to before | works |
+| Master Volume | live 100 -> 95 -> 100 % | `[audio] gain 0.9025 (volume 95%)`, `gain 1.0000` | works |
+| Mute | live On, Off | `gain 0.0000 (volume 100%, muted)`, then `gain 1.0000` | works |
+| Mute in Background | live On, `FocusLost` / `FocusGained` | `gain 0.0000 (... muted in the background)`, `gain 1.0000` on focus | works |
+| Stick Deadzone | `NFSMW_VIRTUAL_PAD`, `NFSMW_INPUT_LOG` | 8%: LX 0.05 -> game 0, 0.20 -> 4273; 25%: 0.20 -> 0, 0.40 -> 6553 | works |
+| Trigger Deadzone | same | 2%: RT 0.01 -> 0, 0.10 -> 21; 15%: 0.10 -> 0, 0.30 -> 45 | works |
+| Vibration | virtual pad in the common room (walk, triggers, A) | OotP sent no rumble in this scene (all `low 0, high 0`); the same runtime path passes the game's rumble to the pad, and Off sends 0, in HBP and DH1 today | kept; OotP's own rumble unproven |
+| Controls (24 rows) | not run live | the key map is generic and unit tested (`key_map_test`, `key_names_test`); scripted key events don't change SDL's keyboard state | kept, not run live |
+| Performance Overlay | live On, menu closed | box top left: `30 fps 33.3 ms`, CPU render, GPU | works |
+| Save Bug Report | live | `[bugreport] saved .../hp5-ootp-bug-report-v0.1.2-...zip`: README, system.txt, settings.toml, the log, a screenshot | works |
+| Check for Updates | live (GitHub) | `[update] up to date: running v0.1.2, the latest release is v0.1.2`; dialog "You're up to date (v0.1.2)" | works |
+
+Hidden already (unchanged): Language, Smooth Motion, Cooler Colors, Shadow Resolution, Aspect Ratio, HDR Format, HDR
+Paper White, Asynchronous Shaders, Screen Resolution (iOS only), the wheel page. Descriptions read against OotP: none
+needed a change (Gameplay Frame Rate's "Needs Frame Rate at 60" names a row this build shows and is true: 30/60 gave
+30). Nothing changed in the code.

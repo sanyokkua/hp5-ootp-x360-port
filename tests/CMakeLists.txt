@@ -47,6 +47,12 @@ sb_test(pcie_link_test)
 # and a model of the renderer's against resolving every time.
 sb_test(shadow_lend_test)
 sb_test(zpd_report_test)
+# Repeated resolves skip their copy (gpu/resolve_repeat.h, header only); renderer.cpp
+# is read to check Resolve uses the book and every target write moves its epoch.
+sb_test(resolve_repeat_test ARGS ${RT}/gpu/renderer.cpp)
+# What a 32-bit resolve writes whole (gpu/resolve_cover.h, header only), against the
+# resolve shader's tiled addresses; renderer.cpp is read to check Resolve uses it.
+sb_test(resolve_cover_test ARGS ${RT}/gpu/renderer.cpp)
 # The resolve shader's 24-bit depth pack (gpu/depth24_glsl.h), header only;
 # renderer.cpp is read to check its resolve shader uses it.
 sb_test(depth24_pack_test ARGS ${RT}/gpu/renderer.cpp)

@@ -3,7 +3,7 @@
 *Harry Potter and the Order of the Phoenix* (EA UK / Electronic Arts, 2007), the Xbox 360 version, ported to run natively
 on Apple Silicon Macs.
 
-**Version 0.1.1.** Plays from a new game through the logos and movies, Little Whinging, the dementors and the Patronus
+**Version 0.1.2.** Plays from a new game through the logos and movies, Little Whinging, the dementors and the Patronus
 lesson, Grimmauld Place and into Hogwarts (the courtyard and the Gryffindor common room), with saving and Continue. It
 runs at the game's own 30 fps or at 60 fps in levels, at up to 3x the console's resolution, with the game's own movies,
 music and speech. The first Harry Potter port of this series from the Xbox 360, and the first on the SpeedBreaker
@@ -239,7 +239,7 @@ flowchart TB
 | `config/hp5/` | XenonRecomp's configuration for this game's `default.xex` (addresses and jump tables only) |
 | `recomp/` | builds the translated code into a library |
 | `thirdparty/` | XenonRecomp (hedge-dev's, with this project's patches applied) and extract-xiso, vendored |
-| `patches/` | the patches on XenonRecomp (`xenonrecomp/`, 0001-0014) and on FFmpeg (`ffmpeg/`) |
+| `patches/` | the patches on XenonRecomp (`xenonrecomp/`, 0001-0015) and on FFmpeg (`ffmpeg/`) |
 | `installer/`, `mac/` | the installer app and the scripts it runs on the player's Mac (disc import and check, build, icon, app) |
 | `tools/` | the installer kit and DMG, the LGPL source archive, the boot check, the publish check |
 | `scripts/` | dependencies, dev runs and screenshots, the recompiler's setup, the Mac app, disassembly |

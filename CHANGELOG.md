@@ -3,6 +3,13 @@
 What changed in each version of the Harry Potter and the Order of the Phoenix port, newest first. The game shows a
 version's entry once, the first time that version starts (it is built into the game).
 
+## v0.1.2
+
+- The picture now has the console's shape: it fills a 16:9 screen, without the thin bars at the sides.
+- No long pause after a loading screen the first time a place is seen (some objects can appear a moment later instead).
+- Updated the port's runtime and translation tools to the latest version (from the Deathly Hallows - Part 1 port) for
+  better stability.
+
 ## v0.1.1
 
 - Updated the port's runtime to the latest version (from the Half-Blood Prince port) for better stability. No visible

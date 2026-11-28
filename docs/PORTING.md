@@ -491,3 +491,15 @@ fragments. No OotP symptom had been traced to it.
   for the side bars (above). 30 fps: 30.00 in play in all four runs. 60 fps, three alternating pairs: 0.1.1 60.00 /
   60.00 / 60.00, now 60.00 / 59.46 (one dip to 52 at load 7) / 60.00. Audio alive in every run.
 - A 335 s run (logos, menus, Continue, the common room): 30.0 fps in play, no crash or hang report.
+
+## 15. Release 0.1.2 (prepared 2026-11-28)
+
+The DH1 backports (section 14); VERSION 0.1.2, CHANGELOG in player words (the picture's shape and the shorter pause
+after a loading screen are the visible changes), README.
+- `tools/make_dmg.sh` (77 s): `Harry-Potter-Order-of-the-Phoenix-0.1.2.dmg`, 12.5 MB, SHA-256 013cfe80...55e35d, and the
+  LGPL source archive (11 MB, 419e485f...aa013cb); `tests/dmg_no_game_code.sh` PASS (720 files, 180 known hashes, 1024
+  code windows; at most 2 recompiled names in a file). The kit ships `cpu/guest_mmio.h` (DH1 668b407).
+  `tools/publish_check.sh` PASS (1458 files).
+- Clean install from the mounted DMG in a throwaway HOME (`HP5_NO_UI=1 HP5_IMPORT_ISO=... HP5_INSTALL_DIR=...`): 58 s.
+  The installed app from its player folder with the common-room save, Continue, 140 s: `[build]` v0.1.2 (f0769d8), the
+  common room at 30.0 fps filling the 16:9 frame, no hang or crash report. Install deleted after.

@@ -7,7 +7,7 @@ bin/XenonRecomp     the recompiler (thirdparty/XenonRecomp with patches/xenonrec
 recomp/             config/hp5/*.toml (addresses and jump tables only) and ppc_context.h, XenonRecomp's inputs;
                     ppc.sha256: the SHA-256 of every file XenonRecomp makes from the USA default.xex (checked after it
                     runs on the player's Mac: the same code this kit was tested with)
-include/            what the recompiled code includes besides itself: SIMDe and runtime/cpu's three force-includes
+include/            what the recompiled code includes besides itself: SIMDe and runtime/cpu's four force-includes
 lib/                the runtime's objects (runtime/: the kernel, GPU, audio, input, UI; no recompiled code) and its
                     static libraries (XenonUtilsLite, o1heap, imgui, FFmpeg-XMA's libavcodec and libavutil: LGPL,
                     relinked on the player's Mac); link.txt = the build's link line with the recompiled code's archive
@@ -72,7 +72,7 @@ with tempfile.TemporaryDirectory() as t:
 # what the recompiled code includes
 shutil.copytree(os.path.join(XR, 'thirdparty', 'simde'), os.path.join(kit, 'include', 'simde'),
                 ignore=shutil.ignore_patterns('test', '.git*', '*.md', 'meson*', 'CMakeLists.txt'))
-for h in ('guest_tso.h', 'indirect.h', 'guest_time.h'):
+for h in ('guest_tso.h', 'indirect.h', 'guest_time.h', 'guest_mmio.h'):
     shutil.copy2(os.path.join(ROOT, 'runtime', 'cpu', h), os.path.join(kit, 'include', 'cpu'))
 
 cmds = run('ninja', '-C', build, '-t', 'commands', 'SpeedBreaker').strip().splitlines()

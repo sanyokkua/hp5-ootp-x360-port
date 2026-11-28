@@ -503,3 +503,15 @@ after a loading screen are the visible changes), README.
 - Clean install from the mounted DMG in a throwaway HOME (`HP5_NO_UI=1 HP5_IMPORT_ISO=... HP5_INSTALL_DIR=...`): 58 s.
   The installed app from its player folder with the common-room save, Continue, 140 s: `[build]` v0.1.2 (f0769d8), the
   common room at 30.0 fps filling the 16:9 frame, no hang or crash report. Install deleted after.
+
+## 16. Backports from Deathly Hallows - Part 2 (2026-11-28)
+
+Taken: XAM `XamShowMessageBoxUIEx` / `XamShowKeyboardUI` answered instead of stubs that end the game, and
+`XamUserGetSigninState` signs in user 0 only (OotP imports all three; not called in these runs; the autosave prompt
+behaves the same with the old answer); the GPU diagnostics (`NFSMW_DUMP_SHADERS`, `NFSMW_LOG_PS_TEXTURES`,
+`NFSMW_GPU_EXP` 32/64/128); untouched pages of a scaled resolve left unfilled (`NFSMW_RESOLVE_UNTOUCHED`): latent here,
+0 such pages a frame at 2x (paired `NFSMW_AB=8`: 8.6 / 8.85 ms, noise). **Not taken: plain vertex shaders**
+(`NFSMW_VS_PLAIN`, DH2 `a458192`): paired `NFSMW_AB=4` at 2x in Little Whinging (~200 draws) 9.1 / 9.1 ms, 24 of 66
+window pairs faster with it: no gain (slower in DH1 and HBP). Runs: new game (`12:START,36:START,40:START,50:A,60:DOWN,
+62:A,66-260/3:A`: autosave Yes, the intro, the underpass) 2 x 260 s and 175 s at 2x/60, no crash, no new log lines;
+the underpass at 150 s looks the same.

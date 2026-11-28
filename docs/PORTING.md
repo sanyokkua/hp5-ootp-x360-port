@@ -400,8 +400,8 @@ connected, so the controller path was not exercised by this run (the dev runs ha
 - The later chapters (lessons, Dumbledore's Army, the Ministry) are not played yet.
 - At 60 fps: lip sync, duels, Havok-heavy scenes and camera smoothness unchecked (section 6).
 - Vibration: passed on to the controller, but no tested scene asked for it.
-- The front buffer is 1280x736 and is shown whole (2504x1440 in a 2560x1440 window: 28-px bars at the sides). Check what
-  the console's scaler shows (720 rows cropped or scaled) before calling it right.
+- ~~The front buffer is 1280x736 and is shown whole (28-px bars at the sides).~~ Since 0.1.2 it is shown at the console
+  scaler's output shape, 1280x720 (section 14).
 - Backport candidates for the NFS Xbox 360 ports: XenonRecomp 0012-0014, the drawn-clear propagation (section 4), the
   write watch's neighbouring pages (section 8), the edge snap (section 9).
 
@@ -449,3 +449,45 @@ The three Half-Blood Prince fixes (section 12); VERSION 0.1.1, CHANGELOG in play
   `[build]` v0.1.1 (2e2fae9), sound on the built-in speakers, the Grimmauld scene (Harry, Sirius, Ginny at the family
   tree) at 30.0 fps in play (the title and menus at 60), no crash or hang report.
 - Published 2026-11-27 as `v0.1.1` (short release notes: only what changed for the player).
+
+## 14. Backports from Deathly Hallows - Part 1 (2026-11-28)
+
+The DH1 port (hp7-dh-part1-x360-port, forked from the HBP port) found runtime-wide bugs. They were applied to HBP
+first (hp6-hbp-x360-port `docs/PORTING.md` §9, same patches), then cherry-picked here onto a branch `dh1-backports` with
+their unit tests; all applied without a conflict. Evidence for each fix: the DH1 repository's `docs/PORTING.md` §4-§15.
+
+| DH1 commit | Fix | Here |
+|---|---|---|
+| 1b28dc5 | XenonRecomp: `bdzlr`/`bdnzlr` don't end a function (DH1's patch 0019) | **applied as patch 0015** (numbers here run on from 0014; HBP's 0015 `vnor` and DH1's 0016-0018 are for code OotP doesn't have: it recompiles with 0 fatal problems without them). The same CRT `memset`, see below |
+| b6ffad8 | `NtSuspendThread`/`NtResumeThread` write the previous suspend count; `KeInitializeDpc` | applied (both thread calls imported; `KeInitializeDpc` isn't: compiled, unused) |
+| b54a94a | XNotify listeners are waitable | applied. Its `MmQueryStatistics` change **skipped**: OotP doesn't import `MmQueryStatistics` |
+| 3e82355 | `XamContentGetCreator`/`GetDeviceState` complete their XOVERLAPPED | applied (both imported; Continue works before and after) |
+| bf4ede4 | bounded pipeline waits after a loading screen | applied. First start (fresh HOME), Continue into the common room: 0.1.1's longest frame 650 ms (a full pipeline wait), now 117 ms, with 3,395 draws skipped over 14 frames while their pipelines compiled |
+| 49b35d8, 9ea94d1, 668b407 | XMA through XAudio's MMIO registers (`cpu/guest_mmio.h`; the kit ships it) | applied, **not used**: OotP uses no XMA at all (RW audio, software mix; `NFSMW_XMA_STATS`: 0 calls, 0 register kicks in 335 s) |
+| 61045db | `NFSMW_LOG_PREDICATE`, `NFSMW_TILE_PREDICATE` | applied (logging) |
+| 134744e | tfetch filter overrides | applied; **none in OotP** (temporary probe, 320 s: 0) |
+| d5eb51a | the front buffer at the display scaler's shape (`gpu/scaler.h`) | applied; **visible**: OotP sets the scaler to source 1280x736, output 1280x720 (`[video] display scaler: ...`), so its 1280x736 buffer is now shown at 16:9 (2560x1440 filled) instead of whole with 28-px side bars (section 11's open item: the game itself programs the console's scaler to fit the 736 rows into 720) |
+| f8de0e3 | pixel parameter generation (`gpu/param_gen.h`) | applied; **no OotP shader uses it** (probe: 0) |
+| 3751179, 27ac923 | pipeline warm-up (`pipelines.list`), the pipeline cache loaded on its own thread | applied; second start: `[warmup] 56 shaders, 101 pipelines compiled in 0.0 s`, 0 draws skipped (0.1.1 also skipped none on a second start) |
+| 0059f36, 8fa32f0 | dispatcher: a change wakes only the threads waiting on that object | applied |
+| 87d2702 | skip repeated resolves; whole-cover resolves | applied; OotP: 0 repeats, 64 scaled slots a frame not filled (written whole), 23 stores into textures written whole |
+| 66cc5b5 | provisional occlusion END reports | applied; **no effect**: no occlusion queries in the tested scenes |
+| bdc2866 | a depth-only rectangle clear with alpha test on is a clear | applied; **none in OotP** (probe: 0) |
+
+Not taken (DH1 only): survey/identity/hooks, keyboard layout, `XGetGameRegion`, the frame-rate and cutscene hooks,
+XenonRecomp 0016-0018, and patch 0020 (faster code with a per-game TSO list: a separate step).
+
+**The recompiled `memset` (patch 0015).** OotP's CRT `memset` is `sub_82564170` (454 call sites), the same code as DH1's
+and HBP's, ending in `stb; bdzlr; stb; bdzlr; stb; blr`; XenonAnalyse cut it after the first `bdzlr` (two orphan
+fragments `sub_82564200`/`sub_82564208`), so a `memset` whose length ends 2 or 3 bytes past a word left the last 1-2
+bytes unset. Recompiled with the fix (`tools/XenonRecomp` patched and rebuilt): 0 fatal, 0 errors, 43,130 functions (2
+fewer); a function-by-function diff of the generated C changes exactly `sub_82564170` (now whole) and drops the two
+fragments. No OotP symptom had been traced to it.
+
+**Checks** (M1 Pro, other agents' work running; each A/B run started at load < 8):
+- ctest 94/94 at `-j3`; `tests/run_instr_tests.sh` 395, 0 failed.
+- A/B against the 0.1.1 tree (built from `main` with its own generated code), the owner's common-room save, Continue
+  script `12:START,36:START,40:START,50:DOWN,52:A,56:A,60:A,66-130/3:A`, frames at 60/120/170 s: the same pictures but
+  for the side bars (above). 30 fps: 30.00 in play in all four runs. 60 fps, three alternating pairs: 0.1.1 60.00 /
+  60.00 / 60.00, now 60.00 / 59.46 (one dip to 52 at load 7) / 60.00. Audio alive in every run.
+- A 335 s run (logos, menus, Continue, the common room): 30.0 fps in play, no crash or hang report.

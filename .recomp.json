@@ -1,0 +1,39 @@
+{
+  "$schema": "https://recomp.fyi/schema/v1.json",
+  "game": "Harry Potter and the Order of the Phoenix",
+  "system": "Xbox 360",
+  "type": "recomp",
+  "original": {
+    "region": "USA",
+    "serial": "45410819",
+    "sha1": "133eb567b49020b4670c7fbb9be56f44d87b77ad"
+  },
+  "project": "Harry Potter Order of the Phoenix for Mac",
+  "status": "playable",
+  "targets": [
+    "macOS"
+  ],
+  "toolchain": "Xenonrecomp",
+  "approach": "Static recompilation of the Xbox 360 PowerPC code to C++ (XenonRecomp) on the SpeedBreaker runtime, Vulkan on MoltenVK",
+  "maintainers": [
+    {
+      "name": "sanyokkua",
+      "link": "https://github.com/sanyokkua"
+    }
+  ],
+  "links": [
+    {
+      "label": "Releases",
+      "url": "https://github.com/sanyokkua/hp5-ootp-x360-port/releases"
+    },
+    {
+      "label": "SpeedBreaker: Carbon",
+      "url": "https://github.com/SpeedBreakerProject/speedbreaker-carbon"
+    },
+    {
+      "label": "XenonRecomp",
+      "url": "https://github.com/hedge-dev/XenonRecomp"
+    }
+  ],
+  "notes": "macOS on Apple Silicon, USA disc only. Played about an hour without problems."
+}

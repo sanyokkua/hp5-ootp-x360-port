@@ -9,12 +9,12 @@
     "sha1": "133eb567b49020b4670c7fbb9be56f44d87b77ad"
   },
   "project": "Harry Potter Order of the Phoenix for Mac",
-  "status": "playable",
+  "status": "in-progress",
   "targets": [
     "macOS"
   ],
-  "toolchain": "Xenonrecomp",
-  "approach": "Static recompilation of the Xbox 360 PowerPC code to C++ (XenonRecomp) on the SpeedBreaker runtime, Vulkan on MoltenVK",
+  "toolchain": "XenonRecomp",
+  "approach": "Static recompilation of the Xbox 360 PowerPC code to C++ (XenonRecomp) with an own runtime, drawn with Metal",
   "maintainers": [
     {
       "name": "sanyokkua",
@@ -27,13 +27,9 @@
       "url": "https://github.com/sanyokkua/hp5-ootp-x360-port/releases"
     },
     {
-      "label": "SpeedBreaker: Carbon",
-      "url": "https://github.com/SpeedBreakerProject/speedbreaker-carbon"
-    },
-    {
       "label": "XenonRecomp",
       "url": "https://github.com/hedge-dev/XenonRecomp"
     }
   ],
-  "notes": "macOS on Apple Silicon, USA disc only. Played about an hour without problems."
+  "notes": "macOS on Apple Silicon, USA disc (title id 45410819) only. A new game up to the Gryffindor common room in Hogwarts (6 %), saving and Continue work; not played further."
 }

@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "id": "hp5",
+  "title": "Harry Potter and the Order of the Phoenix",
+  "disc": "Harry Potter and the Order of the Phoenix (USA)",
+  "prefix": "HP5",
+  "bundle_id": "io.github.sanyokkua.hp5ootp",
+  "category": "public.app-category.games",
+  "ready": true,
+  "not_ready_message": "",
+  "xex": {
+    "title_id": "0x45410819",
+    "sha256": "9c59b114c4a7603050e0c7ae5d2a70965245ca8f50bb3814e330216f4fb88b00",
+    "edition": "USA",
+    "other_editions": {}
+  },
+  "frameworks": ["libSDL3.0.dylib", "libxma.dylib"],
+  "copy": ["default.xex", "data.big", "data2.big", "data3.big", "movies.big", "movies2.big", "music.big"],
+  "data_files": ["*.big", "*.rpk", "*.sdt", "*.mus", "*.vp6"],
+  "space_needed_mb": 7000
+}

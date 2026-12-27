@@ -1,71 +1,92 @@
 #!/bin/bash
-# Builds the game's program on the player's Mac from their own default.xex (the installer carries no recompiled game
-# code; Apple's Command Line Tools only, no Homebrew):
-#   mac/build_game.sh <kit> <game dir> <frameworks dir> <work dir> <out binary> [progress file]
-# kit (tools/kit.py): bin/XenonRecomp, recomp/ (config + ppc.sha256), include/, lib/ (runtime objects, static libraries,
-# link.txt, cflags.txt). frameworks: the app's Contents/Frameworks (SDL3, Vulkan loader, glslang, SPIRV-Tools).
-# Steps: XenonRecomp default.xex -> ppc-hp5/*.cpp, checked against ppc.sha256; compile on the performance cores into
-# libNfsmwRecompLib.a; link with the runtime. Progress lines "N text" (N = 10..92) go to the progress file.
-# HP5_BUILD_JOBS=<n> sets the compile jobs. Adapted from the NFSU2 port's mac/build_game.sh (from NFSU2Deadware's, MIT).
-set -uo pipefail
-KIT=$1 GAME=$2 FW=$3 WORK=$4 OUT=$5 PROG="${6:-/dev/null}"
-mkdir -p "$WORK" "$(dirname "$OUT")"
-abs() { (cd "$(dirname "$1")" && echo "$(pwd -P)/$(basename "$1")"); }
-KIT="$(abs "$KIT")" GAME="$(abs "$GAME")" FW="$(abs "$FW")" WORK="$(abs "$WORK")" OUT="$(abs "$OUT")"
-report() { echo "$1 $2" >> "$PROG"; echo "build_game: [$1%] [${SECONDS} s] $2"; }
-die() { echo "build_game: ERROR $1" >&2; exit 1; }
-CC="$(xcrun -f clang++)" || die "no clang (Command Line Tools)"
-SDK="$(xcrun --show-sdk-path 2>/dev/null)"
-[[ -d "$SDK" ]] || die "no macOS SDK in the Command Line Tools (xcrun --show-sdk-path)"
-[[ -f "$GAME/default.xex" ]] || die "no default.xex in $GAME"
-echo "build_game: $("$CC" --version | head -1), SDK $SDK"
-PPC="$WORK/ppc-hp5"
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 sanyokkua and contributors
+# Builds a game from the player's own disc, with Apple's Command Line Tools only. The installer's kit and a repository have the same
+# folders (mac/, engine/, overlay/, tools/recomp/, games/<id>/), so this one script serves both (tools/build.sh is the developer's).
+#   build_game.sh translate <id> <game folder> <work>              default.xex to C++: <work>/gen; <work>/dump: image.bin, xex_header.bin
+#   build_game.sh compile <id> <include> <libs> <work> <out>       with SDL3's headers and library; <out>: the program
+# It prints `PROGRESS <0-100> <text>` lines, and on failure one `ERROR <message>` line, exit 1. What is newer than its source is kept:
+# a run again goes on. X360_BUILD_JOBS=<n>: compilers at a time. X360_RUNTIME=<folder>: see game.mk.
+set -euo pipefail
+SRC="$(cd "$(dirname "$0")/.." && pwd)"
+PY=(/usr/bin/python3 -IB)
+die() { echo "ERROR $1"; exit 1; }
+usage() { sed -n '6,7p' "$0" >&2; exit 2; }
+[ $# -ge 4 ] || usage
+MODE="$1" GAME="$2"
+[ -f "$SRC/games/$GAME/game.json" ] || die "This installer does not know the game $GAME."
 
-# 1. recompile (XenonRecomp's paths are relative to its config: the work dir mirrors the repository's layout)
-if [[ ! -f "$PPC/.done" ]]; then
-  report 10 "Translating the game's program (default.xex) to C++"
-  rm -rf "$WORK/config" "$WORK/game-hp5" "$PPC"
-  mkdir -p "$WORK/config/hp5" "$WORK/game-hp5/files" "$PPC"
-  cp "$KIT"/recomp/config/hp5/*.toml "$WORK/config/hp5/"
-  ln -s "$GAME/default.xex" "$WORK/game-hp5/files/default.xex"
-  "$KIT/bin/XenonRecomp" "$WORK/config/hp5/hp5.toml" "$KIT/recomp/ppc_context.h" > "$WORK/recomp.log" 2>&1 \
-    || die "XenonRecomp failed: $(tail -2 "$WORK/recomp.log")"
-  # the same code the release was tested with, file by file
-  (cd "$PPC" && /usr/bin/shasum -a 256 -s -c "$KIT/recomp/ppc.sha256") \
-    || die "the recompiled code differs from the tested one: $( (cd "$PPC" && /usr/bin/shasum -a 256 -c "$KIT/recomp/ppc.sha256" 2>&1) | grep -v ': OK$' | head -3)"
-  [[ "$(ls "$PPC" | wc -l | tr -d ' ')" == "$(wc -l < "$KIT/recomp/ppc.sha256" | tr -d ' ')" ]] || die "XenonRecomp made other files than expected"
-  touch "$PPC/.done"
-fi
+link() { [ "$(readlink "$2" 2>/dev/null)" = "$1" ] || { rm -rf "$2" && ln -s "$1" "$2"; }; }     # <to> <name in the work folder>
+whole() { (cd "$1" && pwd); }
 
-# 2. compile (objects newer than their source are kept)
-mkdir -p "$WORK/obj"
-srcs=("$PPC"/*.cpp); n=${#srcs[@]}
-(( n > 1 )) || die "no recompiled code"
-jobs=${HP5_BUILD_JOBS:-$(/usr/sbin/sysctl -n hw.perflevel0.physicalcpu 2>/dev/null || /usr/sbin/sysctl -n hw.ncpu)}
-{ printf '"%s"\n' -isysroot "$SDK"; sed -e "s#@KIT@#$KIT#g" -e "s#@PPC@#$PPC#g" -e 's/.*/"&"/' "$KIT/lib/cflags.txt"; } > "$WORK/flags.rsp"
-export CC WORK
-done_n() { find "$WORK/obj" -name '*.o' | wc -l | tr -d ' '; }
-: > "$WORK/compile.log"
-printf '%s\0' "${srcs[@]}" | xargs -0 -P "$jobs" -n 1 bash -c '
-  s="$1"; o="$WORK/obj/$(basename "${s%.cpp}").o"
-  [[ -f "$o" && "$o" -nt "$s" ]] && exit 0
-  nice -n 10 "$CC" @"$WORK/flags.rsp" -c "$s" -o "$o.tmp" 2>>"$WORK/compile.log" && mv "$o.tmp" "$o"' _ &
-cpid=$!
-while kill -0 $cpid 2>/dev/null; do
-  report $((15 + 70 * $(done_n) / n)) "Compiling the game: $(done_n) of $n files ($jobs at a time)"
-  sleep 2
-done
-wait $cpid
-(( $(done_n) == n )) || die "compile failed: $(grep -m2 error "$WORK/compile.log")"
+translate() {      # <game folder> <work>
+  local game hints=()
+  game="$(whole "$1")"
+  mkdir -p "$2" && cd "$2"
+  mkdir -p gen dump
+  link "$SRC" src; link "$game" disc
+  echo "PROGRESS 0 Building the translator"
+  bash src/tools/recomp/build_recompiler.sh tools >&2 || die "The translator could not be built."
+  echo "PROGRESS 20 Reading the game's program"
+  tools/xexdump disc/default.xex dump >&2 || die "The game's program could not be read."
+  "${PY[@]}" "$SRC/mac/make_program.py" disc/default.xex dump gen >&2 || die "The game's program could not be read."
+  echo "PROGRESS 30 Finding the program's functions"
+  [ ! -f "src/games/$GAME/hints.json" ] || hints=(--hints "src/games/$GAME/hints.json")
+  "${PY[@]}" "$SRC/tools/recomp/analyse.py" dump dump ${hints[@]+"${hints[@]}"} >&2 || die "The game's program could not be analysed."
+  echo "PROGRESS 60 Translating the game's program to C++"
+  { printf '[main]\nfile_path = "disc/default.xex"\nout_directory_path = "gen"\nswitch_table_file_path = "dump/tables.toml"\nfunctions_are_complete = true\n'
+    cat dump/functions.toml "src/games/$GAME/recomp.toml"; } > recomp.toml       # the game's last: it may end in tables
+  tools/XenonRecomp recomp.toml src/tools/recomp/xenonrecomp/XenonUtils/ppc_context.h > translate.log 2>&1 || {
+    tail -20 translate.log >&2; die "The game's program could not be translated."; }
+  grep -v '^Recompiling' translate.log | sort | uniq -c | sort -rn | head -20 >&2 || true
+  ! grep -q '^Unrecognized instruction' translate.log || die "The translator does not know an instruction of the game's program (translate.log)."
+  [ -s gen/ppc_func_mapping.cpp ] || die "The game's program could not be translated."
+  touch gen/.done
+  echo "PROGRESS 100 Translated"
+}
 
-# 3. archive and link (as the CMake build: the runtime's own functions replace recompiled ones by name)
-report 88 "Linking the game"
-rm -f "$PPC/libNfsmwRecompLib.a"
-/usr/bin/libtool -static -o "$PPC/libNfsmwRecompLib.a" "$WORK"/obj/*.o > "$WORK/link.log" 2>&1 || die "libtool failed: $(tail -2 "$WORK/link.log")"
-FWA="$(cd "$FW" && pwd)"
-args=(); while IFS= read -r l; do l="${l//@KIT@/$KIT}"; l="${l//@PPC@/$PPC}"; args+=("${l//@FW@/$FWA}"); done < "$KIT/lib/link.txt"
-"$CC" -isysroot "$SDK" -arch arm64 -mmacosx-version-min=15.0 -Wl,-search_paths_first -Wl,-headerpad_max_install_names \
-  -Wl,-rpath,@executable_path/../Frameworks -o "$OUT.tmp" "${args[@]}" >> "$WORK/link.log" 2>&1 \
-  || die "link failed: $(grep -m2 -i error "$WORK/link.log")"
-mv "$OUT.tmp" "$OUT"
-echo "build_game: $OUT"
+compile() {        # <include> <libs> <work> <out>
+  local include libs work out sdk cxx jobs total made pid libraries
+  include="$(whole "$1")" libs="$(whole "$2")" work="$3"
+  mkdir -p "$(dirname "$4")" "$work"
+  out="$(whole "$(dirname "$4")")/$(basename "$4")"
+  cd "$work"
+  [ -n "${X360_RUNTIME:-}" ] || [ -f gen/.done ] || die "The game's program has not been translated."
+  mkdir -p obj/font
+  link "$SRC" src; link "$include" include; link "$libs" libs
+  cxx="$(xcrun -f clang++)" && sdk="$(xcrun --sdk macosx --show-sdk-path)" || die "Apple's Command Line Tools are missing."
+  jobs="${X360_BUILD_JOBS:-$(/usr/sbin/sysctl -n hw.perflevel0.physicalcpu 2>/dev/null || /usr/sbin/sysctl -n hw.ncpu)}"
+  # the menu's font, compiled in
+  [ obj/font/overlay_font.inc -nt src/overlay/fonts/Roboto-Medium.ttf ] ||
+    /usr/bin/xxd -i < src/overlay/fonts/Roboto-Medium.ttf > obj/font/overlay_font.inc || die "The settings menu's font could not be read."
+  printf "'%s'\n" -isysroot "$sdk" -arch arm64 -mmacosx-version-min=15.0 -std=c++20 -O2 -w -DNDEBUG \
+    "-DOVERLAY_PREFIX=\"$("${PY[@]}" -c 'import json,sys; print(json.load(open(sys.argv[1]))["prefix"])' "$SRC/games/$GAME/game.json")\"" \
+    "-DOVERLAY_PORT_VERSION=\"$(head -1 "$SRC/VERSION")\"" \
+    -Igen -Isrc/engine/x360 -Isrc/engine/x360/cpu -Isrc/tools/recomp/xenonrecomp/thirdparty/simde -Isrc/overlay \
+    -Isrc/overlay/third_party/imgui -Isrc/overlay/third_party/imgui/backends -Iobj/font -Iinclude > flags.new
+  if cmp -s flags.new flags.txt; then rm flags.new; else mv flags.new flags.txt; fi
+  libraries="$("${PY[@]}" -c 'import json,sys; print(" ".join(json.load(open(sys.argv[1]))["frameworks"]))' "$SRC/games/$GAME/game.json")"
+  [ -z "${X360_RUNTIME:-}" ] || libraries=libSDL3.0.dylib        # a stand-in decodes no sound
+  local make=(/usr/bin/make -rR -f src/mac/game.mk "CXX=$cxx" "GAME=$GAME" "LIBRARIES=$libraries" ${X360_RUNTIME:+"RUNTIME=$X360_RUNTIME"})
+  total="$("${make[@]}" -s count)" || die "The list of what to compile could not be made."
+  nice -n 10 "${make[@]}" -j "$jobs" game > compile.log 2>&1 &
+  pid=$!
+  trap 'kill $pid 2>/dev/null; exit 143' TERM INT
+  while kill -0 $pid 2>/dev/null; do
+    made=$(find obj -name '*.o' | wc -l | tr -d ' ')
+    [ "$made" -le "$total" ] || made=$total
+    echo "PROGRESS $((99 * made / total)) Compiling: $made of $total"
+    sleep 2
+  done
+  wait $pid || { grep -E 'error|Error|Undefined|"_' compile.log | head -40 >&2; die "Compiling the game failed (the log has the compiler's message)."; }
+  trap - TERM INT
+  cp -c game "$out.part" 2>/dev/null || cp game "$out.part"
+  mv "$out.part" "$out"
+  echo "PROGRESS 100 Built"
+}
+
+case "$MODE $#" in
+  "translate 4") translate "$3" "$4" ;;
+  "compile 6") compile "$3" "$4" "$5" "$6" ;;
+  *) usage ;;
+esac

@@ -1,0 +1,69 @@
+--- a/libavcodec/wmaprodec.c
++++ b/libavcodec/wmaprodec.c
+@@ -111,11 +111,16 @@
+ #include "wma_common.h"
+ 
+ /** current decoder limitations */
+-#define WMAPRO_MAX_CHANNELS    8                             ///< max number of handled channels
++/* Changed for the porting kit, 2026-12-24: one XMA stream of 1 or 2 channels per decoder (was 8 channels, 8 streams),
++ * and small queues, so that hundreds of decoders fit; no samples held back for a single stream (xma_decode_packet).
++ * The first XMA frame is put out too, and every XMA frame XMA_EARLY samples earlier, as the console does: the overlap
++ * at the end of an XMA frame is only 128 samples long, so these samples are final already. */
++#define XMA_EARLY 192
++#define WMAPRO_MAX_CHANNELS    2                             ///< max number of handled channels
+ #define MAX_SUBFRAMES  32                                    ///< max number of subframes per channel
+ #define MAX_BANDS      29                                    ///< max number of scale factor bands
+ #define MAX_FRAMESIZE  32768                                 ///< maximum compressed frame size
+-#define XMA_MAX_STREAMS         8
++#define XMA_MAX_STREAMS         1
+ #define XMA_MAX_CHANNELS_STREAM 2
+ #define XMA_MAX_CHANNELS        (XMA_MAX_STREAMS * XMA_MAX_CHANNELS_STREAM)
+ 
+@@ -424,7 +429,7 @@
+     }
+ 
+     /** frame info */
+-    s->skip_frame = 1; /* skip first frame */
++    s->skip_frame = avctx->codec_id == AV_CODEC_ID_WMAPRO; /* skip first frame */
+ 
+     s->packet_loss = 1;
+     s->len_prefix  = (s->decode_flags & 0x40);
+@@ -1505,7 +1510,8 @@
+ 
+     /** copy samples to the output buffer */
+     for (i = 0; i < s->nb_channels; i++)
+-        memcpy(frame->extended_data[i], s->channel[i].out,
++        memcpy(frame->extended_data[i],
++               s->channel[i].out + (s->avctx->codec_id == AV_CODEC_ID_WMAPRO ? 0 : XMA_EARLY),
+                s->samples_per_frame * sizeof(*s->channel[i].out));
+ 
+     for (i = 0; i < s->nb_channels; i++) {
+@@ -1916,7 +1922,7 @@
+             nb_samples = FFMIN(nb_samples, av_audio_fifo_size(s->samples[0][i]));
+         }
+ 
+-        if (!eof && avpkt->size)
++        if (!eof && avpkt->size && s->num_streams > 1)
+             nb_samples -= FFMIN(nb_samples, 4096);
+ 
+         /* copy samples from buffer to output if possible */
+@@ -2013,8 +2019,8 @@
+         return AVERROR_INVALIDDATA;
+ 
+     for (int i = 0; i < XMA_MAX_STREAMS; i++) {
+-        s->samples[0][i] = av_audio_fifo_alloc(avctx->sample_fmt, 1, 64 * 512);
+-        s->samples[1][i] = av_audio_fifo_alloc(avctx->sample_fmt, 1, 64 * 512);
++        s->samples[0][i] = av_audio_fifo_alloc(avctx->sample_fmt, 1, 512); /* grows when needed */
++        s->samples[1][i] = av_audio_fifo_alloc(avctx->sample_fmt, 1, 512);
+         if (!s->samples[0][i] || !s->samples[1][i])
+             return AVERROR(ENOMEM);
+     }
+@@ -2052,7 +2058,7 @@
+     s->packet_loss = 1;
+     s->skip_packets = 0;
+     s->eof_done = 0;
+-    s->skip_frame = 1;
++    s->skip_frame = s->avctx->codec_id == AV_CODEC_ID_WMAPRO;
+ }
+ 
+ /**

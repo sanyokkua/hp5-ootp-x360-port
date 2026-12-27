@@ -1,36 +1,28 @@
 Harry Potter and the Order of the Phoenix for Mac
-Copyright (C) 2026 Oleksandr Kostenko (sanyokkua) and contributors
-Built on SpeedBreaker, Copyright (C) 2026 project(u) and SpeedBreaker contributors
+Copyright (C) 2026 sanyokkua and contributors
 
-This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public
-License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later
-version (GPL-3.0-or-later). The full text of version 3 is in COPYING. It is distributed in the hope that it will be
-useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR
-PURPOSE. See the GNU General Public License for more details.
+MIT license (LICENSE): this project's own code, and the porting kit's.
 
-The runtime (runtime/) is SpeedBreaker's, by project(u) and the SpeedBreaker contributors
-(https://github.com/SpeedBreakerProject, GPL-3.0-or-later), from SpeedBreaker: Carbon v0.1.3 by way of the NFS:
-ProStreet and NFS: Undercover ports (https://github.com/sanyokkua/speedbreaker-undercover). Parts of it are adapted from
-Unleashed Recompiled by hedge-dev (GPL-3.0-or-later; each such file says so at the top), and its Xenos GPU headers are
-ported from Xenia (BSD-3-Clause). The recompiler (thirdparty/XenonRecomp) is hedge-dev's XenonRecomp (MIT) with the
-patches in patches/xenonrecomp. Their files keep their authorship. Where the runtime and the recompiler came from is in
-docs/upstream-patches/README.md, and this project's changes are in its git history. Anyone reusing this project's code:
-keep this credit, and the links to their projects, with it.
+The recompiler, tools/recomp/xenonrecomp, is XenonRecomp by hedge-dev and contributors (https://github.com/hedge-dev/XenonRecomp, MIT,
+LICENSES/MIT-XenonRecomp.txt) with our changes, which are in the porting kit's history. It is a program of its own: the installer builds it on
+the player's Mac from the source in its kit, runs it once, and nothing of it is in the game. It reads PowerPC code with GNU binutils'
+disassembler (GPL-2.0-or-later, thirdparty/disasm, LICENSES/GPL-3.0.txt), patches it with code of Xenia (https://github.com/xenia-canary/xenia-canary,
+BSD-3-Clause, XenonUtils/xex_patcher.cpp, LICENSES/BSD-xenia.txt) and unpacks the program with libmspack (LGPL-2.1,
+thirdparty/libmspack, LICENSES/LGPL-2.1.txt). What it writes uses its header (MIT) and simde (MIT). Anyone reusing this
+project's code: keep this credit, and the link to their project, with it.
+The app holds FFmpeg's XMA decoder, which this game does not use (https://ffmpeg.org, LGPL-2.1-or-later, LICENSES/LGPL-2.1.txt), a small library of its own
+in the app, libxma.dylib. Its complete source, our patch and the build script are in third_party/ffmpeg, also in the installer's kit: change
+it, run build.sh and put the new library in the place of the app's.
+The runtime (engine/x360), which stands in for the console, is written here from facts about the console and the game, not from another
+project's code: engine/x360/PROVENANCE.md.
 
-The installer model (a kit that builds the game on the player's Mac from their own disc), the kit, build and icon scripts
-adapt those of the series' ports, which come from NFSU2Deadware by LeoDeadware (https://github.com/LeoDeadware/NFSU2Deadware,
-MIT, LICENSES/MIT-NFSU2Deadware.txt).
 
-This project includes, and is built with, software by others under their own licenses: see THIRD_PARTY_NOTICES.md and
-the LICENSES folder. The installer kit carries FFmpeg (with SpeedBreaker's patch) and libmspack, both under the GNU LGPL
-2.1, as libraries linked on the player's Mac. Their complete source code, at the versions used, is published next to the
-downloads of each release on the project's Releases page, as
-Harry-Potter-Order-of-the-Phoenix-<version>-third-party-source.tar.xz (tools/make_source_archive.sh makes it). If it is
-ever missing, ask through the project's issue tracker: for at least three years after a release, a copy is provided at
-no charge.
+The files listed in kit.lock come from the porting kit. Every file headed "SPDX-License-Identifier: MIT" is its own code under
+the MIT license (LICENSES/MIT.txt); vendored files keep their authors' licenses (THIRD_PARTY_NOTICES.md). The settings menu
+draws with Dear ImGui (MIT, LICENSES/MIT-imgui.txt) in Roboto Medium (Apache-2.0, LICENSES/Apache-2.0-Roboto.txt).
+Third-party libraries: THIRD_PARTY_NOTICES.md.
 
-No game code or data is part of this project or its releases: the game is built on the player's Mac from their own
-disc image of the Xbox 360 game. Harry Potter characters, names and related indicia are trademarks of and (C) Warner
-Bros. Entertainment Inc.; the game was developed by EA UK and published by Electronic Arts Inc. Xbox 360 is a trademark
-of Microsoft. "Need for Speed" is a trademark of Electronic Arts Inc. This is an unofficial fan project, not affiliated
-with or endorsed by Warner Bros., Electronic Arts or Microsoft.
+No game code or data is part of this project or its releases: the game is built on the player's Mac from their own disc image
+of the Xbox 360 game. Harry Potter characters, names and related indicia are trademarks of Warner Bros. Entertainment Inc.; EA is a trademark of
+Electronic Arts Inc. Xbox 360 is a trademark of Microsoft. This is an
+unofficial fan project, not affiliated with or endorsed by the game's developers or publishers or by Microsoft.

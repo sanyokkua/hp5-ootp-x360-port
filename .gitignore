@@ -1,50 +1,39 @@
-# Game data is NEVER committed. Players supply their own disc.
-/game
-/game-*
+# Game data and generated code are NEVER committed: players supply their own disc, and the installer builds the rest.
+/game/
+/build/
+/gen/
 private/
+# the disc and what comes out of it
 *.iso
+*.ISO
+*.xiso
 *.xex
+*.XEX
 *.xexp
 *.xcp
+*.bin
+*.BIN
+*.wmv
+image.bin
+xex_header.bin
+# the recompiler's output
+ppc_recomp*
+ppc_func_mapping.cpp
+x360_program.cpp
 *.big
 *.rpk
 *.sdt
 *.mus
 *.vp6
-*.wmv
-*.xmv
-*.bin
-*.BIN
-*.pdb
-
-# Generated recompiler output (from the player's own default.xex)
-/ppc
-/ppc-*
-# Build output and packages
-/build/
-/build-*/
-out/
-.cache/
-*.tar.xz
+.DS_Store
+__pycache__/
+*.pyc
+*.log
+# frame dumps and captured shaders (game data)
+*.ppm
+*.bmp
+*.gputrace
 *.dmg
 *.dSYM/
 xcuserdata/
-# Third-party tool builds (scripts/setup_tools.sh); tools/'s own scripts are ours
-/tools/*
-!/tools/kit.py
-!/tools/make_dmg.sh
-!/tools/publish_check.sh
-!/tools/make_source_archive.sh
-!/tools/smoke.sh
-# Frame dumps and captured shaders (game data)
-*.ppm
-*.pfm
-# Logs and bug reports (they hold a screenshot of the game)
-*.log
-speedbreaker-bug-report-*.zip
-hp5-ootp-bug-report-*.zip
-# macOS
-.DS_Store
-# Python
-__pycache__/
-*.pyc
+*bug-report-*.zip
